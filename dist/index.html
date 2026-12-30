@@ -1,0 +1,1518 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 CaoShenZhou
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:;">
+<title>MeshShift · YDD + YTD 转 GLB</title>
+<style>
+:root{--ink:#202336;--muted:#71798e;--border:#e2e5ee;--purple:#6753ed;--dark:#4b36ca;--wash:#f7f8fc;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);background:var(--wash);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button,h2,footer span,#drag>div,.flex{display:flex;align-items:center}
+button{cursor:pointer;border:0;background:none;font-size:14px;gap:8px;justify-content:center;transition:background .18s,border-color .18s,color .18s,box-shadow .18s;white-space:nowrap;font-weight:550;padding:0;border-radius:9px}
+button:disabled{cursor:default;color:#aab0c1}
+button:focus-visible,input:focus-visible,.toggle:has(:focus-visible){outline:3px solid #b8acff;outline-offset:3px}
+button:hover:not(:disabled){color:var(--dark)}
+svg{width:19px;height:19px;flex-shrink:0}
+.wrap{width:min(1160px,92%);margin:auto}
+header{border-bottom:1px solid var(--border);background:#fff}
+header>.flex{height:74px;gap:23px}
+.brand{font:750 23px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-1px;gap:9px}
+.brand svg{width:34px;height:37px}
+.grow{flex:1;min-width:0}
+.local{font-size:14px;color:#616b81;gap:7px}.local svg{color:#28977b}
+.line{height:18px;width:1px;background:var(--border)}
+#help{color:#485067}
+.headline{margin:clamp(32px,5vh,60px) 0 28px;justify-content:space-between;gap:16px}
+h1{font-size:clamp(29px,2.6vw,36px);line-height:1.28;letter-spacing:-1.25px;font-weight:720}
+h1 span{font-size:.88em;vertical-align:2px;margin:0 1px;font-weight:650}
+.headline p{font-size:15px;color:var(--muted);margin-top:10px}
+.outline{background:white;border:1px solid #d9dce8;box-shadow:0 2px 3px #30395f06;padding:0 17px;height:41px}
+.outline:hover:not(:disabled){background:#f6f5ff;border-color:#b7aydd}
+.outline:disabled{background:#f6f7fb;box-shadow:none;border-color:#e7e9f1}
+.layout{display:grid;grid-template-columns:minmax(350px,37%) minmax(0,1fr);gap:24px}
+.panel{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:0 4px 12px #21274f04,0 1px 3px #21274f04;overflow:hidden;min-width:0}
+.bar{height:63px;flex-shrink:0;padding:0 24px;border-bottom:1px solid #e9ebf2;justify-content:space-between;gap:12px}
+h2{font-size:17px;font-weight:650;gap:10px}h2 svg{color:#626982;width:20px;height:20px}
+#reset{font-weight:450;font-size:14px;gap:6px}#reset svg{width:16px}
+.fields{padding:21px 24px;display:flex;flex-direction:column;gap:14px}
+.slot{position:relative;--tint:#705bf5;--soft:#f9f8ff;--edge:#c8c1fb}
+#yftBox{--tint:#c77a23;--soft:#fffbf4;--edge:#f0cf9e}
+#ytdBox{--tint:#119e90;--soft:#f5fcfa;--edge:#acdbd2}
+.zone{padding:0 20px;justify-content:flex-start;width:100%;min-height:clamp(81px,10vh,100px);gap:15px;text-align:left;border:1.5px dashed var(--edge);border-radius:13px;background:var(--soft)}
+.zone:hover:not(:disabled){border-color:var(--tint);box-shadow:0 0 0 3px var(--soft);color:var(--ink)}
+.zone .doc{height:55px;width:49px;color:var(--tint)}
+.zoneText{min-width:0;flex:1;line-height:1.55}
+.zoneText b{font-size:16px;font-weight:650}
+.zoneText span,#stats,#resultName,.path b,.path small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.zoneText span{font-size:14px;color:var(--muted);margin-top:4px;font-weight:400}
+.zone>svg:last-child{color:var(--tint);width:24px;height:24px}
+.slot.loaded .zone{border-style:solid}
+.slot.loaded .zone>svg:last-child{visibility:hidden}
+.remove{position:absolute;right:17px;top:calc(50% - 15px);height:30px;width:30px;color:var(--muted)}
+.remove:hover{background:white}
+#output,.toggle{justify-content:space-between;gap:18px;font-size:14px;font-weight:500;min-height:31px}
+#output{margin-top:5px}
+.nameField{flex:1;min-width:0;border-radius:8px;border:1px solid #dde0eb;height:39px;overflow:hidden}
+.nameField:focus-within{border-color:var(--purple)}
+.nameField input{border:0;outline:none!important;padding:0 10px;flex:1;min-width:0;font-weight:400}
+.nameField input::placeholder{color:#9097a8}
+.nameField span{line-height:38px;background:var(--wash);border-left:1px solid var(--border);color:#757d93;padding:0 12px}
+.toggle{position:relative;cursor:pointer}
+.toggle input{opacity:0;position:absolute}
+.toggle i{background:#c5cad7;width:37px;height:22px;padding:3px;border-radius:24px;transition:background .2s}
+.toggle i:after{content:"";display:block;width:16px;height:16px;box-shadow:0 1px 3px #0001;border-radius:50%;background:white;transition:transform .18s}
+.toggle input:checked+i{background:var(--purple)}
+.toggle input:checked+i:after{transform:translateX(15px)}
+.primary{background:linear-gradient(110deg,#7762f6,#6049e9);color:#fff;height:48px;font-size:16px;border-radius:10px;box-shadow:0 4px 10px #6956e228;margin-top:3px}
+.primary:hover:not(:disabled){color:white;box-shadow:0 4px 15px #6753ed49;filter:brightness(.96)}
+.primary:disabled{color:white;opacity:.65}
+.preview{display:flex;flex-direction:column}
+nav{gap:4px}
+nav button,#close{color:#525a71;height:33px;width:33px;border-radius:7px}
+nav button:hover:not(:disabled),nav button[aria-pressed=true],#close:hover{background:#eeebff;color:var(--purple)}
+nav .line{margin:0 5px}
+#stage{position:relative;min-height:330px;flex:1;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse at 50% 58%,#eeeefe 0,transparent 65%),#f9faff;overflow:hidden}
+#stage:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#adb1d32b 1px,transparent 1px),linear-gradient(90deg,#adb1d32b 1px,transparent 1px);background-size:34px 34px;background-position:center;mask-image:radial-gradient(ellipse,#000,#0006 69%,#0001)}
+#empty{text-align:center;padding:20px;width:100%}
+#empty svg{width:min(70%,285px);height:auto;display:block;margin:0 auto 15px}
+#empty b{font-size:17px;font-weight:600;color:#4d526c}
+#empty p{font-size:14px;color:#7a8299;margin-top:8px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#stageHint{position:absolute;bottom:11px;color:#676d81;font-size:12px;pointer-events:none}
+.export{min-height:82px;gap:16px;padding:15px 24px;border-top:1px solid var(--border)}
+.export b{font-size:15px;font-weight:600}.export p{font-size:13px;color:var(--muted);margin-top:5px}
+#download:enabled{background:#f1efff;color:#5944db;border-color:#ccc5ff}
+#download:enabled:hover{background:#e9e5ff}
+footer{justify-content:space-between;margin:24px 0 30px;color:#858ba1;font-size:13px;gap:12px}
+footer span{gap:7px}footer svg{width:16px;height:16px}
+#drag,#progress{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fafaffeb;z-index:5;gap:16px;color:#4d40bc;font-size:15px;pointer-events:none}
+#drag{position:fixed;outline:2px dashed var(--purple);outline-offset:-19px}
+#drag>div{gap:10px;font-size:20px;font-weight:600}
+#progress i{width:36px;height:36px;border-radius:50%;border:3px solid #dedafa;border-top-color:var(--purple);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#message{margin:16px 0;padding:12px 16px;font-size:14px;line-height:1.7;background:#fff7e8;border:1px solid #f6e5bb;color:#875b22;border-radius:10px;overflow-wrap:anywhere}
+#queue{margin-top:20px}#count{font-size:14px;color:var(--muted)}
+#rows{max-height:310px;overflow:auto}
+.job{gap:14px;padding:14px 22px;border-bottom:1px solid #eaecf4;font-size:14px}
+.job:last-child{border:0}
+.job.active{background:#f5f4ff}.job .path{text-align:left;display:block;flex:1;min-width:0}.path b{font-weight:550;color:#343a51}.path small{color:var(--muted);font-size:13px;margin-top:4px;font-weight:400}
+.tag{font-size:13px;color:#687187}.done{color:#128473}.warn{color:#a36013}.bad{color:#b53443}
+.job button:not(.path){height:34px;width:34px}
+.job button:hover:not(:disabled){background:#e9e6ff}.job .path:hover:enabled b{color:var(--purple)}
+dialog{border:0;padding:0;width:min(92%,490px);color:inherit;border-radius:18px;box-shadow:0 20px 70px #181c4740}
+dialog::backdrop{background:#191d3b70}
+article{padding:24px;line-height:1.75;font-size:15px}article p{color:#60697f;margin:4px 0 18px}article p:last-child{margin-bottom:0}
+.preview.big{position:fixed;inset:0;z-index:3;border-radius:0}
+[hidden]{display:none!important}
+@media(max-width:950px){.wrap{width:94%}.layout{gap:16px;grid-template-columns:340px minmax(0,1fr)}.fields{padding:18px;gap:15px}.zone{padding:0 15px;gap:11px}.bar,.export{padding-inline:16px}}
+@media(max-width:760px){.wrap{width:91%}header>.flex{height:62px}.brand{font-size:20px}.local,header .line{display:none}.headline{margin:24px 0 18px;align-items:flex-start}.headline p{font-size:14px;line-height:1.5}.headline .outline{padding:0 10px;height:36px;font-size:13px}.headline h1{font-size:25px}.layout{grid-template-columns:1fr}#stage{min-height:355px}.zone{min-height:90px}.bar{height:55px}footer span:last-child{display:none}.job{padding:12px;gap:6px}.export{gap:8px}.export button,#zip{padding-inline:10px}#queue .bar{gap:6px}.bar h2{font-size:16px}nav{gap:1px}#count{font-size:12px}.preview.big #stage{min-height:0}}
+@media(max-width:440px){.headline{position:relative;display:block}.headline .outline{position:absolute;right:0;top:0;font-size:13px;height:32px;padding:0 7px;gap:4px}.headline h1{font-size:23px}.headline p{font-size:13px}.bar{padding:0 14px}.fields{padding:14px}.job .tag{max-width:90px}.zone .doc{width:43px}.zone{gap:9px}.zoneText span{font-size:13px}.bar h2{gap:6px}.export{padding:10px 14px}footer{font-size:12px}}
+
+@media(max-width:360px){.headline .outline{position:static;margin-top:12px}.zone{padding:0 10px}.zone .doc{width:34px}.bar h2{font-size:14px}.bar{gap:4px}nav button{width:28px}}
+
+</style>
+</head>
+<body>
+<header><div class="wrap flex">
+<div class="brand flex"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+<path d="M20 1 37 10.6 20 20.2 3 10.6Z" fill="#8478ff"/><path d="M3 14 18.5 22.7V39L3 30Z" fill="#6051ed"/><path d="M21.5 22.7 37 14V30L21.5 39Z" fill="#402bc3"/><path d="M20 7.6 25.4 10.6 20 13.7 14.6 10.6Z" fill="white"/>
+</svg>MeshShift</div>
+<div class="grow"></div>
+<span class="local flex" data-i="safe">仅本地处理</span><i class="line"></i>
+<button id="help" data-i="help">使用帮助</button>
+</div></header>
+<main class="wrap">
+<div class="headline flex"><div><h1>YDD + YTD <span>转</span> GLB</h1><p>将 GTA V 人物模型、贴图和骨骼合并为一个 GLB 文件。</p></div>
+<button id="folder" class="outline" data-i="folder">导入文件夹</button></div>
+<div class="layout">
+<section class="panel source">
+<div class="bar flex"><h2 data-i="layers">源文件</h2><button id="reset" data-i="reset" disabled>清空</button></div>
+<div class="fields">
+<div class="slot" id="yddBox">
+<button class="zone" id="ydd" aria-label="选择 YDD 模型文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><path d="M28 21 38 26.5V38L28 44 18 38V26.5Z M28 44V32L18 26.5 M28 32 38 26.5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+<span class="zoneText"><b>YDD 模型</b><span id="yddText">拖入 .ydd，或一次选中整组文件</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除模型" data-i="x" hidden></button></div>
+<div class="slot" id="ytdBox">
+<button class="zone" id="ytd" aria-label="选择 YTD 贴图文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><g stroke="currentColor" stroke-width="2"><rect x="17" y="23" width="22" height="19" rx="3"/><circle cx="23" cy="29" r="1.6"/><path d="M18 39 24 34 27 36 33 30 39 36" stroke-linejoin="round"/></g></svg>
+<span class="zoneText"><b>YTD 贴图</b><span id="ytdText">可选 · 拖入 .ytd 载入材质</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除贴图" data-i="x" hidden></button></div>
+<div class="slot" id="yftBox">
+<button class="zone" id="yft" aria-label="选择 YFT 骨架文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="21" cy="40" r="4"/><circle cx="35" cy="25" r="4"/><path d="m21 36 10-11m-6 15 10-11"/></g></svg>
+<span class="zoneText"><b>YFT 骨架</b><span id="yftText">可选 · 优先使用 YDD 内置骨架</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除骨架" data-i="x" hidden></button></div>
+<div id="output" class="flex"><label for="filename">输出名称</label><div class="nameField flex"><input id="filename" placeholder="自动命名" maxlength="120" autocomplete="off"><span>.glb</span></div></div>
+<label class="toggle flex"><span>保留骨骼与蒙皮</span><input id="keep" type="checkbox" checked><i></i></label>
+<label class="toggle flex"><span>导出法线与粗糙度贴图</span><input id="detail" type="checkbox" checked><i></i></label>
+<button id="convert" class="primary" data-i="transform">开始转换</button>
+</div>
+</section>
+<section class="panel preview" id="preview">
+<div class="bar flex"><h2 data-i="cube">模型预览</h2>
+<nav class="flex" aria-label="模型预览工具">
+<button id="spin" title="自动旋转" aria-pressed="false" data-i="rotate" disabled></button>
+<button id="wire" title="线框模式" aria-pressed="false" data-i="wire" disabled></button>
+<button id="fit" title="重置视角" data-i="focus" disabled></button><i class="line"></i>
+<button id="full" title="全屏预览" data-i="full" disabled></button></nav></div>
+<div id="stage"><canvas aria-label="三维预览，左键旋转、右键平移、滚轮缩放" hidden></canvas>
+<div id="empty">
+<svg viewBox="0 0 310 220" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="top" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fcfcff"/><stop offset="1" stop-color="#cdcbff"/></linearGradient>
+<linearGradient id="left"><stop stop-color="#e4e4ff"/><stop offset="1" stop-color="#aaa4fd"/></linearGradient>
+<linearGradient id="right" x2="1" y2="1"><stop stop-color="#a59cf9"/><stop offset="1" stop-color="#7466ed"/></linearGradient>
+<linearGradient id="plate"><stop stop-color="#c5beff"/><stop offset=".5" stop-color="#8f83fb"/><stop offset=".5" stop-color="#6155d8"/><stop offset="1" stop-color="#8c7ffa"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#7562f4" stop-opacity=".34"/><stop offset="1" stop-color="#7461ff" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="155" cy="163" rx="138" ry="56" fill="url(#glow)"/>
+<g stroke-linejoin="round">
+<path d="m155 87 122 64-122 63-122-63z" stroke="#bcb6fb" stroke-dasharray="4 5"/>
+<path d="m65 147 90-46 90 46v9l-90 47-90-47z" fill="url(#plate)" stroke="#9584f3"/>
+<path d="m65 147 90-46 90 46-90 47z" fill="url(#top)" stroke="#a399f7" stroke-width="1.4"/>
+<path d="m83 147 72-37 72 37-72 38z" fill="#9280ef" fill-opacity=".18" stroke="#8877ea"/>
+<path d="M84 147V61M226 147V61M155 185V98" stroke="#856df7" stroke-dasharray="4 5"/>
+<path d="M155 20 226 57 155 95 84 57Z" fill="url(#top)" stroke="#8875f6"/>
+<path d="M84 57 155 95V167L84 129Z" fill="url(#left)" stroke="#8c79ff"/>
+<path d="M155 95 226 57V129L155 167Z" fill="url(#right)" stroke="#7965f4"/>
+<path d="M108 45 179 82V154M131 33 203 70V142M179 33 108 70V142M202 45 131 82V154M84 81 155 119 226 81M84 105 155 143 226 105" stroke="#fff" stroke-opacity=".7"/>
+<path d="M84 57 155 95 226 57M155 95V167" stroke="white" stroke-width="2.2"/>
+<path d="M155 20V92L84 129M155 92 226 129" stroke="#7764e8" stroke-dasharray="4 4" opacity=".48"/>
+<g fill="white" stroke="#7562ed" stroke-width="1.7">
+<circle cx="155" cy="20" r="3.6"/><circle cx="84" cy="57" r="3.6"/><circle cx="226" cy="57" r="3.6"/><circle cx="155" cy="95" r="3.6"/><circle cx="155" cy="167" r="3.6"/><circle cx="84" cy="129" r="3.6"/><circle cx="226" cy="129" r="3.6"/>
+</g></g>
+<path d="M44 93h14m-7-7v14m206-28h10m-5-5v10M90 19h8m-4-4v8m150 84h9m-4.5-4.5v9" stroke="#9888fe" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<b id="emptyTitle">等待模型转换</b><p id="emptyTip">转换完成后，可在这里查看 3D 模型</p>
+</div>
+<span id="stageHint" hidden>左键旋转　右键平移　滚轮缩放</span>
+<div id="progress" role="status" hidden><i></i><strong id="progressText"></strong></div>
+</div>
+<div class="export flex"><div class="grow"><b id="resultName">转换结果</b><p id="stats">暂无可下载的文件</p></div><button id="download" class="outline" data-i="download" disabled>下载 GLB</button></div>
+</section></div>
+<div id="message" role="status" hidden></div>
+<section id="queue" class="panel" hidden><div class="bar flex"><h2 data-i="layers">转换队列</h2><span id="count"></span><div class="grow"></div><button id="zip" class="outline" data-i="download" disabled>打包下载 ZIP</button></div><div id="rows"></div></section>
+<footer class="flex"><span data-i="info">GTA V 传统版 · 请先解压压缩包，可直接拖入整个文件夹</span><span>MeshShift　·　MIT</span></footer>
+</main>
+<div id="drag" hidden><div data-i="folder">松开以导入文件或文件夹</div></div>
+<input id="files" type="file" multiple hidden accept=".ydd,.ytd,.yft"><input id="folders" type="file" webkitdirectory multiple hidden>
+<dialog id="guide"><div class="bar flex"><h2>使用帮助</h2><button id="close" title="关闭" data-i="x"></button></div>
+<article><b>转换人物模型</b><p>先解压 MOD，再拖入文件夹或一起选择 YDD、YTD、YFT。YDD 提供模型，YTD 提供贴图，缺少内置骨架时可用 YFT 补充。YMT 配置文件会自动忽略。</p>
+<b>材质与骨架</b><p>工具读取每个部件可用的最高细节层级。默认导出颜色和法线，并从高光强度估算粗糙度。关闭材质细节可仅保留颜色贴图。关闭蒙皮可导出静态模型。</p>
+<b>批量转换</b><p>每组文件放在独立子文件夹，导入父文件夹即可批量处理。同一目录优先按同名配对。导出后可在队列切换预览，或一次下载 ZIP。</p>
+<b>支持范围</b><p>仅支持 GTA V PC 传统版 RSC7 人物资源。暂不读取增强版、RPF、压缩包、动画或服装搭配规则。转换在本机完成，关闭页面前请保存结果。</p></article></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="doc">
+<path d="M9 8Q9 3 14 3H34L48 17V51Q48 56 43 56H14Q9 56 9 51Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.6"/>
+<path d="M34 3V13Q34 17 38 17H48" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity=".16"/>
+</g></defs></svg>
+<script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],el=id=>document.getElementById(id)
+const icons={
+safe:'M12 2 4 5v7q0 6 8 10 8-4 8-10V5Z M8 12l3 3 5-6',
+layers:'M12 2 2 7l10 5 10-5Z M2 12l10 5 10-5M2 17l10 5 10-5',
+add:'M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9M12 8v8M8 12h8',
+transform:'M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4',
+download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+rotate:'M5 8C-2 11 2 17 12 17S26 11 19 8M6 4l-.5 4 4 1M12 6v6m0 3v6',
+file:'M14 2H5v20h14V7z M14 2v6h5M9 12h6m-6 4h4',
+folder:'M3 18V5q0-1 1-1h5l2 3h8q1 0 1 1v2M3 19h16l3-9H6z',
+help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2.3q-2 1-2 2.7M12 17v.2',
+info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6m0-10v.3',
+settings:'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+cube:'M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10',
+focus:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5 M9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0',
+minus:'M5 12h14',plus:'M5 12h14M12 5v14',full:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+reset:'M3.5 10a8.7 8.7 0 1 1 1 7M3 4v6h6',camera:'M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+pipette:'M14 6l4-4 4 4-4 4M11 5l8 8M12 7l-9 9-1 6 6-1 9-9',x:'M6 6l12 12M6 18 18 6',play:'M6 4v16l14-8z',pause:'M8 5v14m8-14v14',
+wire:'M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M3 17l9-5M21 17l-9-5M12 2v10M3 7l9 15 9-15z',
+solid:'<path fill="currentColor" stroke="none" d="M12 1 22 6.5 12 12 2 6.5Z"/><path fill="currentColor" opacity=".55" stroke="none" d="M2 8 11.3 13.2V23L2 17.5Z"/><path fill="currentColor" opacity=".8" stroke="none" d="M22 8 12.7 13.2V23L22 17.5Z"/>',
+material:'<defs><radialGradient id="orb" cx=".32" cy=".26" r=".75"><stop stop-color="white"/><stop offset=".52" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".15"/></radialGradient></defs><circle cx="12" cy="12" r="10" fill="url(#orb)" stroke-width=".8"/>'
+}
+for(const [i,key] of ['left','right','wheel'].entries())icons[key]='<rect x="5" y="2" width="14" height="20" rx="7"/>'+(i<2?'<path d="M5 10h14M12 2v8"/><path fill="currentColor" d="'+(i?'M12 3q6 0 6 6h-6z':'M12 3q-6 0-6 6h6z')+'"/>':'<path d="M12 6v4" stroke-width="3"/>')
+function icon(key){const p=icons[key];return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">'+(p.startsWith('<')?p:'<path d="'+p+'"/>')+'</svg>'}
+all('[data-i]').forEach(e=>{if(e.tagName==='I')e.outerHTML=icon(e.dataset.i);else e.insertAdjacentHTML('afterbegin',icon(e.dataset.i))})
+
+// Column-major GLTF transforms
+const vsub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0)
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const unit=a=>{let l=Math.hypot(...a)||1;return a.map(x=>x/l)}
+const ident=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+function mul(a,b){
+ let c=Array(16).fill(0)
+ for(let i=0;i<16;i++)for(let k=0;k<4;k++)c[i]+=a[i%4+4*k]*b[i-i%4+k]
+ return c
+}
+function trs({matrix,translation:[u,v,w]=[0,0,0],rotation:[x,y,z,t]=[0,0,0,1],scale:[a,b,c]=[1,1,1]}){
+ return matrix||[(1-2*y*y-2*z*z)*a,2*(x*y+z*t)*a,2*(x*z-y*t)*a,0,2*(x*y-z*t)*b,(1-2*x*x-2*z*z)*b,2*(y*z+x*t)*b,0,2*(x*z+y*t)*c,2*(y*z-x*t)*c,(1-2*x*x-2*y*y)*c,0,u,v,w,1]
+}
+function normals(p,idx){
+ let out=new Float32Array(p.length)
+ for(let i=0;i<idx.length;i+=3){
+ let a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3
+ let x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2],u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2]
+ for(let j of [a,b,c]){out[j]+=y*w-z*v;out[j+1]+=z*u-x*w;out[j+2]+=x*v-y*u}
+ }
+ for(let i=0;i<p.length;i+=3){let l=Math.hypot(out[i],out[i+1],out[i+2])||1;for(let j=0;j<3;j++)out[i+j]/=l}
+ return out
+}
+function bounds(parts){
+ const low=[Infinity,Infinity,Infinity],high=low.map(x=>-x)
+ for(let {p,m} of parts)for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++){
+ let t=m[j]*p[i]+m[j+4]*p[i+1]+m[j+8]*p[i+2]+m[j+12]
+ if(t<low[j])low[j]=t
+ if(t>high[j])high[j]=t
+ }
+ const dim=vsub(high,low),center=high.map((x,j)=>(x+low[j])/2),size=Math.max(...dim)
+ if(!Number.isFinite(size)||size<=0)throw Error('模型中没有可见的几何体')
+ return {dim,center,size}
+}
+function readGLB(data){
+ const dv=new DataView(data)
+ if(data.byteLength<20||dv.getUint32(0,true)!==0x46546c67||dv.getUint32(4,true)!==2)throw Error('请选择有效的 GLB 2.0 文件')
+ if(dv.getUint32(8,true)!==data.byteLength)throw Error('文件长度不匹配，请检查文件是否完整')
+ let json,bin,binSize
+ for(let pos=12;pos<data.byteLength;){
+ const n=dv.getUint32(pos,true),t=dv.getUint32(pos+4,true)
+ if(pos+8+n>data.byteLength)throw Error('GLB 数据块不完整')
+ if(t===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(new Uint8Array(data,pos+8,n)).replace(/\0+$/,''))
+ if(t===0x004e4942){bin=pos+8;binSize=n}
+ pos+=8+n
+ }
+ if(!json||!bin)throw Error('未找到内嵌的模型数据')
+ const g=json,cache=new Map(),parts=[],nodes=g.nodes||[],roots=g.scenes?.[g.scene||0]?.nodes||nodes.map((n,i)=>i).filter(i=>!nodes.some(n=>n.children?.includes(i)))
+ for(const e of g.extensionsRequired||[])if(/draco|meshopt|basisu/i.test(e))throw Error('暂不支持 '+e+'，请使用未压缩版本')
+ function block(i){
+ const b=g.bufferViews[i]
+ if(b.buffer!==0||(b.byteOffset||0)+b.byteLength>binSize)throw Error('缺少内嵌数据或引用了外部文件')
+ return b
+ }
+ const types={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}
+ function raw(id,type,count,channels,offset=0,norm=false){
+ const b=block(id),T=types[type],sz=T.BYTES_PER_ELEMENT,stride=(b.byteStride||sz*channels)/sz
+ const len=(count-1)*stride+channels
+ if(offset+len*sz>b.byteLength||stride<channels||count<1)throw Error('模型缓冲区大小异常')
+ const src=new T(data,bin+(b.byteOffset||0)+offset,len)
+ if(stride===channels&&!norm)return src
+ const dest=norm?new Float32Array(count*channels):new T(count*channels)
+ const div=norm?({5120:127,5121:255,5122:32767,5123:65535}[type]||1):1
+ for(let i=0;i<count;i++)for(let j=0;j<channels;j++){
+ const v=src[i*stride+j];dest[i*channels+j]=norm?Math.max(-1,v/div):v
+ }
+ return dest
+ }
+ function acc(i){
+ if(i==null)return null
+ if(cache.has(i))return cache.get(i)
+ const a=g.accessors[i],k={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type]
+ if(!k||a.count*k>1e8)throw Error('数据格式或大小异常')
+ let ar=a.bufferView!=null?raw(a.bufferView,a.componentType,a.count,k,a.byteOffset,a.normalized):new Float32Array(a.count*k)
+ if(a.sparse){
+ let {indices:s,values:v,count:c}=a.sparse,ii=raw(s.bufferView,s.componentType,c,1,s.byteOffset),vv=raw(v.bufferView,a.componentType,c,k,v.byteOffset,a.normalized)
+ ar=ar.slice()
+ for(let j=0;j<c;j++)ar.set(vv.subarray(j*k,j*k+k),ii[j]*k)
+ }
+ cache.set(i,ar);return ar
+ }
+ const order=[],seen=new Set()
+ function walk(id,parent){
+ if(seen.has(id))throw Error('场景节点关系异常')
+ seen.add(id);const node=nodes[id]
+ order.push({id,parent,base:node})
+ if(node.mesh!=null){
+ const mesh=g.meshes[node.mesh]
+ for(const prim of mesh.primitives){
+ const A=prim.attributes,p=acc(A.POSITION)
+ if(!p)continue
+ const mode=prim.mode??4,idx=acc(prim.indices)||Uint32Array.from({length:p.length/3},(_,j)=>j),mat=g.materials?.[prim.material]||{},mr=mat.pbrMetallicRoughness||{}
+ let n=acc(A.NORMAL)||(mode===4?normals(p,idx):null)
+ const part={id,p,idx,n,mode,uv:acc(A.TEXCOORD_0),uv1:acc(A.TEXCOORD_1),col:acc(A.COLOR_0),mat,mr,mesh:node.mesh}
+ if(prim.targets?.length)part.morph={targets:prim.targets.map(t=>[acc(t.POSITION),acc(t.NORMAL)]),weights:node.weights||mesh.weights||[]}
+ if(node.skin!=null&&A.WEIGHTS_0!=null){
+ const s=g.skins[node.skin],ib=acc(s.inverseBindMatrices)
+ part.skin={bones:s.joints.map((id,i)=>[id,ib?ib.subarray(i*16,i*16+16):ident()]),weights:acc(A.WEIGHTS_0),joints:acc(A.JOINTS_0)}
+ }
+ if(part.skin||part.morph){part.src=p;part.sn=n;part.p=new Float32Array(p.length);part.n=new Float32Array(p.length)}
+ parts.push(part)
+ }
+ }
+ for(let c of node.children||[])walk(c,id)
+ }
+ roots.forEach(i=>walk(i,-1))
+ const clips=(g.animations||[]).map((a,i)=>{
+ let duration=0
+ let tracks=a.channels.filter(c=>seen.has(c.target.node)).map(c=>{
+ const s=a.samplers[c.sampler],times=acc(s.input),values=acc(s.output),cubic=s.interpolation==='CUBICSPLINE',stride=values.length/times.length,k=stride/(cubic?3:1)
+ duration=Math.max(duration,times[times.length-1])
+ return (t,pose)=>{
+ let lo=0,hi=times.length
+ while(lo+1<hi){let j=(lo+hi)>>1;if(times[j]<=t)lo=j;else hi=j}
+ hi=Math.min(hi,times.length-1)
+ const dt=times[hi]-times[lo],f=!dt||s.interpolation==='STEP'?0:Math.max(0,(t-times[lo])/dt)
+ const x=lo*stride+(cubic?k:0),y=hi*stride+(cubic?k:0),rot=c.target.path==='rotation'
+ const sign=rot&&!cubic&&dot(values.subarray(x,x+k),values.subarray(y,y+k))<0?-1:1
+ let arr=Array.from({length:k},(_,j)=>cubic?(1-3*f*f+2*f*f*f)*values[x+j]+(3-2*f)*f*f*values[y+j]+dt*f*(1-f)*((1-f)*values[x+k+j]-f*values[y-k+j]):values[x+j]*(1-f)+sign*values[y+j]*f)
+ pose[c.target.node][c.target.path]=rot?unit(arr):arr
+ }
+ })
+ return {name:a.name||'动画 '+(i+1),duration,tracks}
+ })
+ function update(clip,t=0){
+ let pose={},world={}
+ for(let o of order)pose[o.id]={...o.base}
+ if(clip)for(let track of clip.tracks)track(t,pose)
+ for(let {id,parent} of order)world[id]=mul(world[parent]||ident(),trs(pose[id]))
+ for(let q of parts){
+ q.m=world[q.id]
+ if(!q.src)continue
+ q.p.set(q.src);if(q.sn)q.n.set(q.sn)
+ if(q.morph)q.morph.targets.forEach(([p,n],j)=>{
+ let w=(pose[q.id].weights||q.morph.weights)[j]
+ if(w)for(let i=0;i<q.p.length;i++){if(p)q.p[i]+=p[i]*w;if(n)q.n[i]+=n[i]*w}
+ })
+ if(q.skin){
+ const {bones,joints,weights}=q.skin,mats=bones.map(([id,ib])=>mul(world[id]||ident(),ib))
+ q.m=ident()
+ for(let i=0,j=0;i<q.p.length;i+=3,j+=4){
+ const x=q.p[i],y=q.p[i+1],z=q.p[i+2],a=q.n[i],b=q.n[i+1],c=q.n[i+2]
+ q.p.fill(0,i,i+3);q.n.fill(0,i,i+3)
+ for(let k=j;k<j+4;k++)if(weights[k]){
+ let m=mats[joints[k]],w=weights[k]
+ for(let d=0;d<3;d++){q.p[i+d]+=w*(x*m[d]+y*m[d+4]+z*m[d+8]+m[d+12]);q.n[i+d]+=w*(a*m[d]+b*m[d+4]+c*m[d+8])}
+ }
+ }
+ }
+ }
+ }
+ update()
+ const texture=i=>{
+ const tex=g.textures[i],img=g.images[tex.extensions?.EXT_texture_webp?.source??tex.source]
+ if(img.uri){if(!/^data:image\/(png|jpeg|webp|avif);base64,/i.test(img.uri))throw Error('仅支持内嵌贴图');return img.uri}
+ const b=block(img.bufferView)
+ return new Blob([new Uint8Array(data,bin+(b.byteOffset||0),b.byteLength)],{type:img.mimeType})
+ }
+ return {parts,clips,update,texture,box:bounds(parts),g,bytes:data.byteLength}
+}
+
+// Some RSC7 exporters omit the zlib header but retain the Adler-32 trailer.
+// Decode through BFINAL to locate the actual end, independent of browser APIs.
+function adler32(data){
+ let a=1,b=0
+ for(let i=0;i<data.length;){
+  const end=Math.min(data.length,i+5552)
+  while(i<end){a+=data[i++];b+=a}
+  a%=65521;b%=65521
+ }
+ return ((b<<16)|a)>>>0
+}
+
+function inflateRSC(data,size,label){
+ const out=new Uint8Array(size)
+ const fail=reason=>{throw Error(label+' 解压失败：'+reason)}
+ let bit=0,written=0
+ // DEFLATE transmits each byte least significant bit first.
+ function peek(){
+  const i=Math.floor(bit/8)
+  return (data[i]|data[i+1]<<8|data[i+2]<<16)>>>(bit%8)
+ }
+ function take(n){
+  if(bit+n>data.length*8)fail('压缩数据不完整')
+  const value=peek()&((1<<n)-1)
+  bit+=n
+  return value
+ }
+ function table(lengths){
+  const width=Math.max(...lengths),codes=new Uint16Array(1<<width)
+  let code=0
+  for(let len=1;len<=width;len++){
+   code*=2
+   for(let s=0;s<lengths.length;s++){
+    if(lengths[s]!==len)continue
+    if(code>=1<<len)fail('无效的编码表')
+    let reverse=0
+    for(let i=0;i<len;i++)reverse=(reverse<<1)|((code>>i)&1)
+    for(let k=reverse;k<codes.length;k+=1<<len)codes[k]=(s<<4)|len
+    code++
+   }
+  }
+  return codes
+ }
+ function symbol(codes){
+  const entry=codes[peek()&(codes.length-1)],length=entry&15
+  if(!length||bit+length>data.length*8)fail('压缩编码无效或文件被截断')
+  bit+=length
+  return entry>>>4
+ }
+ function dynamic(){
+  const literals=take(5)+257,distances=take(5)+1,n=take(4)+4
+  if(literals>286)fail('无效的符号数量')
+  const order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
+  const defs=new Uint8Array(19)
+  for(let i=0;i<n;i++)defs[order[i]]=take(3)
+  const codes=table(defs),lengths=new Uint8Array(literals+distances)
+  for(let i=0;i<lengths.length;){
+   const v=symbol(codes)
+   if(v<16){lengths[i++]=v;continue}
+   const count=v===16?take(2)+3:v===17?take(3)+3:take(7)+11
+   if((v===16&&!i)||i+count>lengths.length)fail('无效的编码重复次数')
+   lengths.fill(v===16?lengths[i-1]:0,i,i+count);i+=count
+  }
+  if(!lengths[256])fail('缺少数据块结束标记')
+  return [table(lengths.subarray(0,literals)),table(lengths.subarray(literals))]
+ }
+ const lengths=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258]
+ let fixed,last
+ do{
+  last=take(1)
+  const mode=take(2)
+  if(mode===3)fail('数据块类型不受支持')
+  if(mode===0){
+   bit=Math.ceil(bit/8)*8
+   const n=take(16)
+   if((n^take(16))!==65535||bit+8*n>data.length*8)fail('未压缩块长度异常')
+   if(written+n>size)fail('数据超过资源声明长度')
+   out.set(data.subarray(bit/8,bit/8+n),written)
+   written+=n;bit+=8*n
+   continue
+  }
+  if(mode===1&&!fixed){
+   const defs=new Uint8Array(288).fill(8).fill(9,144,256).fill(7,256,280)
+   fixed=[table(defs),table(new Uint8Array(32).fill(5))]
+  }
+  const [lit,dist]=mode===1?fixed:dynamic()
+  while(true){
+   const s=symbol(lit)
+   if(s===256)break
+   if(written>=size)fail('数据超过资源声明长度')
+   if(s<256){out[written++]=s;continue}
+   const k=s-257
+   if(k>28)fail('无效的匹配长度')
+   const count=lengths[k]+take(k<8||k===28?0:(k>>2)-1)
+   const d=symbol(dist)
+   if(d>29)fail('无效的回溯距离')
+   const extra=(d>>1)-1
+   const back=d<4?d+1:((2+(d&1))<<extra)+1+take(extra)
+   if(back>written||written+count>size)fail('数据超出资源范围')
+   for(let j=0;j<count;j++){out[written]=out[written-back];written++}
+  }
+ }while(!last)
+ if(written!==size)fail('预期 '+size+' 字节，实际 '+written+' 字节')
+ const end=Math.ceil(bit/8),remaining=data.length-end
+ if(remaining===4){
+  const trailer=new DataView(data.buffer,data.byteOffset+end,4).getUint32(0,false)
+  if(trailer!==adler32(out))fail('尾部校验值不匹配，请重新解压原始 MOD')
+ }else if(remaining!==0)fail('压缩流后有 '+remaining+' 字节未知数据')
+ return out
+}
+
+// RAGE PC Legacy resource reader. Pointers are virtual, not file offsets.
+function check(ok,message='资源数据不完整或偏移越界'){if(!ok)throw Error(message)}
+const textureKey=s=>s.trim().replace(/\.(dds|png|tga)$/i,'').toLowerCase()
+function pageBytes(f){
+ const groups=[[27,1],[26,1],[25,1],[24,1],[17,127],[11,63],[7,15],[5,3],[4,1]]
+ return (512<<(f&15))*groups.reduce((n,[shift,mask],k)=>n+((f>>>shift)&mask)*2**k,0)
+}
+async function resource(ab,type){
+ const v=new DataView(ab)
+ check(ab.byteLength>16&&v.getUint32(0,true)===0x37435352,type+' 不是有效的 RSC7 文件')
+ const version=v.getUint32(4,true)
+ check(version===({YDD:165,YTD:13,YFT:162})[type],type+' 版本 '+version+' 暂不支持，请使用 GTA V 传统版资源')
+ const sys=pageBytes(v.getUint32(8,true)),gpu=pageBytes(v.getUint32(12,true)),total=sys+gpu
+ check(sys>=64&&total<=384*1024*1024,'资源大小异常或解压后超过 384 MB')
+ const bytes=inflateRSC(new Uint8Array(ab,16),total,type)
+ const d=new DataView(bytes.buffer)
+ const range=(i,n)=>{check(i>=0&&n>=0&&i+n<=total);return i}
+ const u8=i=>d.getUint8(range(i,1)),u16=i=>d.getUint16(range(i,2),true),u32=i=>d.getUint32(range(i,4),true)
+ function float(i){const x=d.getFloat32(range(i,4),true);check(Number.isFinite(x)&&Math.abs(x)<1e10,'无效的浮点数');return x}
+ function ptr(i,optional=false){
+  const x=u32(i),s=x>>>28,a=x&0xfffffff
+  if(!x&&optional)return null
+  check(u32(i+4)===0&&((s===5&&a<sys)||(s===6&&a<gpu)),type+' 资源指针无效')
+  return s===6?sys+a:a
+ }
+ function list(i){
+  const count=u16(i+8)
+  if(!count)return []
+  check(count<=8192,'资源列表异常')
+  const base=range(ptr(i),8*count)
+  return Array.from({length:count},(_,j)=>ptr(base+j*8,true)).filter(x=>x!==null)
+ }
+ function str(i){
+  if(i===null)return ''
+  let end=i
+  while(end<total&&end<i+512&&bytes[end])end++
+  return new TextDecoder().decode(bytes.subarray(i,end))
+ }
+ return {bytes,u8,u16,u32,float,ptr,list,str,range}
+}
+function skeleton(r,sk){
+ if(sk===null)return null
+ const {ptr,u16,float,str,range}=r,n=u16(sk+94)
+ if(!n)return null
+ check(n<=2048,'骨骼数量异常')
+ const base=range(ptr(sk+32),80*n)
+ return Array.from({length:n},(_,i)=>{
+  const b=base+80*i,parent=u16(b+50),vec=(o,k)=>Array.from({length:k},(_,j)=>float(b+o+4*j))
+  check(parent===65535||parent<i,'不支持的骨骼层级')
+  const rotation=vec(0,4)
+  check(Math.hypot(...rotation)>1e-6,'无效的骨骼旋转')
+  return {parent:parent===65535?-1:parent,name:str(ptr(b+56,true))||'Bone_'+i,extras:{boneTag:u16(b+68)},
+   translation:vec(16,3),rotation:unit(rotation),scale:vec(32,3)}
+ })
+}
+function shaderTextures(r,shader){
+ const {ptr,u8,u16,u32,str}=r,slots={}
+ const base=ptr(shader,true),n=u8(shader+16)
+ if(base===null)return slots
+ for(let j=0;j<n;j++){
+  const entry=base+j*16
+  if(u8(entry)!==0)continue
+  const ref=ptr(entry+8,true)
+  if(ref===null)continue
+  const name=str(ptr(ref+40,true)),hash=u32(base+u16(shader+20)+j*4)
+  if(!name)continue
+  if(hash===0xf1fe2b71)slots.diffuse=name
+  else if(hash===0x46b7c64f||/(_nor+r?mal|_bump|_n$)/i.test(name))slots.normal=name
+  else if(hash===0x608799c6||/spec/i.test(name))slots.spec=name
+  else if(!slots.diffuse&&/diff|albedo|basecolor/i.test(name))slots.diffuse=name
+ }
+ return slots
+}
+function half(x){
+ const e=x>>10&31,m=x&1023
+ check(e!==31,'无效的半精度数')
+ return (x&32768?-1:1)*(e?1+m/1024:m/1024)*2**((e||1)-15)
+}
+function geometry(r,g,rig,budget){
+ const {u8,u16,u32,ptr,float,range}=r
+ const vb=ptr(g+24),ib=ptr(g+56),decl=ptr(vb+48),mask=u32(decl),stride=u16(vb+8)
+ const n=u16(g+96)||u32(vb+24),count=u32(g+88)||u32(ib+8)
+ check(n>0&&n<=65535&&count>0&&count%3===0&&count<=u32(ib+8),'网格顶点或三角形数量异常')
+ budget.left-=n*80+count*2
+ check(budget.left>=0,'网格数据过大，请分批转换')
+ const data=range(ptr(vb+16,true)??ptr(vb+32),stride*n),indices=range(ptr(ib+16),count*2)
+ const offsets=[],types=[],sizes=[2,4,4,8,8,8,12,16,4,4,4,4,4,2,2,4]
+ let length=0
+ for(let k=0;k<16;k++)if(mask&(1<<k)){
+  offsets[k]=length
+  types[k]=(u8(decl+8+(k>>1))>>((k%2)*4))&15
+  length+=sizes[types[k]]
+ }
+ check(length===stride&&types[0]===6,'不支持的顶点布局')
+ const pos=new Float32Array(n*3),norm=mask&8?new Float32Array(n*3):null,uv=mask&64?new Float32Array(n*2):null
+ const faces=new Uint16Array(count)
+ for(let i=0;i<count;i++){const idx=u16(indices+2*i);check(idx<n,'三角面索引越界');faces[i]=idx}
+ const weighted=(mask&6)===6,skin=rig&&weighted?{joints:new Uint16Array(n*4),weights:new Float32Array(n*4)}:null
+ const boneCount=u16(g+114),palette=boneCount?range(ptr(g+104),boneCount*2):null
+ if(skin)check(sizes[types[1]]===4&&sizes[types[2]]===4,'不支持的蒙皮数据格式')
+ if(uv)check([1,5].includes(types[6]),'不支持的 UV 格式')
+ if(norm)check([6,7,10].includes(types[3]),'不支持的顶点法线格式')
+ for(let i=0;i<n;i++){
+  const b=data+i*stride
+  for(let k=0;k<3;k++){
+   pos[3*i+k]=float(b+4*k)
+   if(norm)norm[3*i+k]=types[3]===10?r.bytes[b+offsets[3]+k]<<24>>24:float(b+offsets[3]+4*k)
+  }
+  if(uv)for(let k=0;k<2;k++)uv[2*i+k]=types[6]===1?half(u16(b+offsets[6]+2*k)):float(b+offsets[6]+4*k)
+  if(skin){
+   let used=0,total=0
+   for(let k=0;k<4;k++){
+    const w=u8(b+offsets[1]+k)
+    if(!w)continue
+    const j=u8(b+offsets[2]+k)
+    check(!boneCount||j<boneCount,'蒙皮索引超过局部骨骼表')
+    const id=boneCount?u16(palette+2*j):j
+    check(id<rig.length,'蒙皮与骨架不匹配，请更换 YFT 或关闭蒙皮')
+    let q=0
+    while(q<used&&skin.joints[i*4+q]!==id)q++
+    if(q===used)used++
+    skin.joints[i*4+q]=id;skin.weights[i*4+q]+=w;total+=w
+   }
+   if(!total)skin.weights[i*4]=1
+   else for(let k=0;k<used;k++)skin.weights[i*4+k]/=total
+  }
+ }
+ return {pos,norm,uv,faces,skin,weighted}
+}
+function drawables(r,external,keep,images,warnings){
+ const {ptr,list,u16}=r,draws=list(48),parts=[],budget={left:192*1024*1024}
+ const rigs=new Map()
+ if(keep)for(const dr of draws){
+  const sk=ptr(dr+24,true)
+  if(sk!==null&&!rigs.has(sk))rigs.set(sk,skeleton(r,sk))
+ }
+ const shared=[...rigs.values()].find(Boolean)||external
+ for(const [di,dr] of draws.entries()){
+  const group=ptr(dr+16,true),rig=keep?(rigs.get(ptr(dr+24,true))||shared):null
+  const shaders=group===null?[]:list(group+16).map(sh=>shaderTextures(r,sh))
+  const embedded=group===null?null:ptr(group+8,true)
+  if(embedded!==null)readDictionary(r,embedded,images)
+  let models=[]
+  for(let k=0;k<4&&!models.length;k++){
+   const lod=ptr(dr+80+8*k,true)
+   if(lod!==null)models=list(lod)
+  }
+  for(const mo of models){
+   const mapping=ptr(mo+32,true)
+   for(const [j,g] of list(mo+8).entries()){
+    const slots=shaders[mapping===null?0:u16(mapping+2*j)]||{}
+    const geom=geometry(r,g,rig,budget)
+    if(geom.weighted&&keep&&!rig)warnings.add('未找到骨架，已导出静态网格。可添加配套 YFT')
+    const name=(slots.diffuse?.split(/_diff/i)[0]||'Part_'+(di+1))+'_'+(parts.length+1)
+    parts.push({name,geom,slots,rig})
+   }
+  }
+ }
+ check(parts.length,'未找到可以转换的 YDD 网格')
+ return parts
+}
+
+function rgb565(v,out,i){
+ const r=v>>11,g=(v>>5)&63,b=v&31
+ out[i]=(r<<3)|(r>>2);out[i+1]=(g<<2)|(g>>4);out[i+2]=(b<<3)|(b>>2);out[i+3]=255
+}
+function decodeDXT({data,w,h,dxt},pixels){
+ const step=dxt===1?8:16,view=new DataView(data.buffer,data.byteOffset,data.length)
+ check([1,2,3,4,5].includes(dxt),'不支持的压缩贴图格式')
+ check(data.length>=Math.ceil(w/4)*Math.ceil(h/4)*step,'DXT 数据不完整')
+ let offset=0
+ const alphas=new Uint8Array(8),cols=new Uint8Array(16)
+ for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4,offset+=step){
+ const c=offset+step-8,u=view.getUint16(c,true),v=view.getUint16(c+2,true)
+ rgb565(u,cols,0);rgb565(v,cols,4);cols[11]=255;cols[15]=255
+ if(u>v||dxt!==1){
+ for(let k=0;k<3;k++){cols[8+k]=Math.floor((cols[k]*2+cols[4+k])/3);cols[12+k]=Math.floor((cols[k]+cols[4+k]*2)/3)}
+ }else{for(let k=0;k<3;k++)cols[8+k]=(cols[k]+cols[4+k])>>1;cols.fill(0,12)}
+ const colorBits=view.getUint32(c+4,true)
+ if(dxt>=4){
+ alphas[0]=data[offset];alphas[1]=data[offset+1]
+ const n=alphas[0]>alphas[1]?7:5
+ for(let i=1;i<n;i++)alphas[1+i]=((n-i)*alphas[0]+i*alphas[1])/n
+ if(n===5){alphas[6]=0;alphas[7]=255}
+ }
+ for(let j=0;j<16;j++){
+ const xx=x+(j&3),yy=y+(j>>2)
+ if(xx>=w||yy>=h)continue
+ const p=(yy*w+xx)*4,q=((colorBits>>>(2*j))&3)*4
+ let alpha=cols[q+3]
+ if(dxt===2||dxt===3)alpha=((data[offset+(j>>1)]>>((j&1)*4))&15)*17
+ if(dxt>=4)alpha=alphas[(view.getUint16(offset+2+((3*j)>>3),true)>>((j*3)&7))&7]
+ const factor=(dxt===2||dxt===4)&&alpha?255/alpha:1
+ pixels[p]=Math.min(255,cols[q]*factor);pixels[p+1]=Math.min(255,cols[q+1]*factor);pixels[p+2]=Math.min(255,cols[q+2]*factor);pixels[p+3]=alpha
+ }
+ }
+}
+function readDictionary(r,root,images){
+ const {ptr,list,u16,u32,str,bytes}=r
+ for(const t of list(root+48)){
+  const name=str(ptr(t+40,true)),w=u16(t+80),h=u16(t+82),format=u32(t+88)
+  if(!name||images.has(textureKey(name)))continue
+  const begin=ptr(t+112,true)
+  if(begin===null)continue
+  const dxt=(format&0xffffff)===0x545844?(format>>>24)-48:0
+  images.set(textureKey(name),{name,w,h,format,dxt,data:bytes.subarray(begin)})
+ }
+}
+function decodeTexture(t,role){
+ const {w,h,data,format,dxt}=t
+ check(w&&h&&w*h<=16777216,'贴图尺寸异常或超过 1600 万像素')
+ const rgba=new Uint8Array(w*h*4)
+ if(dxt)decodeDXT(t,rgba)
+ else if([21,22,32,33].includes(format)){
+  check(data.length>=rgba.length)
+  for(let i=0;i<rgba.length;i+=4){
+   rgba[i]=data[i+(format<32?2:0)];rgba[i+1]=data[i+1];rgba[i+2]=data[i+(format<32?0:2)]
+   rgba[i+3]=format===21||format===32?data[i+3]:255
+  }
+ }else throw Error('不支持的贴图格式 '+format.toString(16))
+ let transparent=0
+ for(let i=0;i<rgba.length;i+=4){
+  if(role==='normal'){
+   // DirectX normal Y to glTF tangent space.
+   rgba[i+1]=255-rgba[i+1];rgba[i+3]=255
+  }else if(role==='spec'){
+   // Legacy specular intensity is only a rough estimate of surface gloss.
+   const gloss=(rgba[i]+rgba[i+1]+rgba[i+2])/765
+   rgba[i]=255;rgba[i+1]=Math.round(255*(.9-.64*Math.sqrt(gloss)));rgba[i+2]=0;rgba[i+3]=255
+  }else if(rgba[i+3]<128)transparent++
+ }
+ return {rgba,alpha:transparent>0&&transparent<w*h}
+}
+
+const encoder=new TextEncoder()
+const crcTable=Uint32Array.from({length:256},(_,i)=>{
+ for(let k=0;k<8;k++)i=(i>>>1)^((i&1)?0xedb88320:0)
+ return i
+})
+function crc32(bytes){
+ let crc=-1
+ for(const b of bytes)crc=(crc>>>8)^crcTable[(crc^b)&255]
+ return (crc^-1)>>>0
+}
+function joinBytes(arr){
+ const result=new Uint8Array(arr.reduce((n,b)=>n+b.byteLength,0))
+ let i=0
+ for(let b of arr){result.set(b,i);i+=b.byteLength}
+ return result
+}
+function pngPart(type,bytes){
+ const result=new Uint8Array(12+bytes.length),dv=new DataView(result.buffer)
+ dv.setUint32(0,bytes.length);result.set(encoder.encode(type),4);result.set(bytes,8)
+ dv.setUint32(8+bytes.length,crc32(result.subarray(4,8+bytes.length)))
+ return result
+}
+async function makePng(w,h,rgba){
+ const header=new Uint8Array(13),dv=new DataView(header.buffer)
+ dv.setUint32(0,w);dv.setUint32(4,h);header.set([8,6],8)
+ const stride=w*4,rows=new Uint8Array((stride+1)*h)
+ for(let y=0;y<h;y++){
+ const start=y*stride,i=start+y;rows[i]=1
+ for(let x=0;x<stride;x++)rows[i+1+x]=rgba[start+x]-(x<4?0:rgba[start+x-4])
+ }
+ let payload
+ if(typeof CompressionStream!=='undefined'){
+ const stream=new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))
+ payload=new Uint8Array(await new Response(stream).arrayBuffer())
+ }else{
+ const segments=[Uint8Array.of(120,1)]
+ let a=1,b=0
+ for(let p=0;p<rows.length;p+=65535){
+ const block=rows.subarray(p,p+65535),n=block.length
+ segments.push(Uint8Array.of(+(p+n===rows.length),n,n>>8,~n,(~n)>>8),block)
+ for(let v of block){a=(a+v)%65521;b=(b+a)%65521}
+ }
+ segments.push(Uint8Array.of(b>>8,b,a>>8,a));payload=joinBytes(segments)
+ }
+ return joinBytes([Uint8Array.of(137,80,78,71,13,10,26,10),pngPart('IHDR',header),pngPart('IDAT',payload),pngPart('IEND',new Uint8Array())])
+}
+function zipFiles(entries){
+ const files=[],directory=[],date=new Date(),day=((date.getFullYear()-1980)<<9)|((date.getMonth()+1)<<5)|date.getDate()
+ const time=(date.getHours()<<11)|(date.getMinutes()<<5)|(date.getSeconds()>>1)
+ let offset=0,dirSize=0
+ check(entries.length>0&&entries.length<65535,'无法打包此数量的文件')
+ for(const {name,data} of entries){
+ const label=encoder.encode(name),body=new Uint8Array(data),crc=crc32(body)
+ check(label.length<65535&&body.length<0xffffffff,'文件或名称过大')
+ const local=new Uint8Array(30),p=new DataView(local.buffer)
+ p.setUint32(0,0x04034b50,true);p.setUint16(4,20,true);p.setUint16(6,0x800,true)
+ p.setUint16(10,time,true);p.setUint16(12,day,true);p.setUint32(14,crc,true)
+ p.setUint32(18,body.length,true);p.setUint32(22,body.length,true);p.setUint16(26,label.length,true)
+ const central=new Uint8Array(46),q=new DataView(central.buffer)
+ q.setUint32(0,0x02014b50,true);q.setUint16(4,20,true);central.set(local.subarray(4),6);q.setUint32(42,offset,true)
+ files.push(local,label,body);directory.push(central,label)
+ offset+=30+label.length+body.length;dirSize+=46+label.length
+ check(offset+dirSize+22<0xffffffff,'ZIP 超过 4 GB，请分批导出')
+ }
+ const end=new Uint8Array(22),dv=new DataView(end.buffer)
+ dv.setUint32(0,0x06054b50,true);dv.setUint16(8,entries.length,true);dv.setUint16(10,entries.length,true)
+ dv.setUint32(12,dirSize,true);dv.setUint32(16,offset,true)
+ return new Blob([...files,...directory,end],{type:'application/zip'})
+}
+function glbWriter(){
+ const g={asset:{version:'2.0',generator:'YDD to GLB'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[]}
+ const pieces=[]
+ let size=0
+ function write(ar,target){
+ const v=g.bufferViews.push({buffer:0,byteOffset:size,byteLength:ar.byteLength,target})-1
+ pieces.push(new Uint8Array(ar.buffer,ar.byteOffset,ar.byteLength))
+ size+=ar.byteLength
+ if(size%4){pieces.push(new Uint8Array(4-size%4));size+=4-size%4}
+ return v
+ }
+ function attr(ar,type,options={}){
+ const components={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[type]
+ const componentType=ar instanceof Float32Array?5126:ar instanceof Uint8Array?5121:ar instanceof Uint16Array?5123:5125
+ const target=type==='MAT4'?undefined:type==='SCALAR'?34963:34962
+ const a={bufferView:write(ar,target),type,componentType,count:ar.length/components,...options}
+ return g.accessors.push(a)-1
+ }
+ function finish(){
+ g.buffers.push({byteLength:size})
+ const json=encoder.encode(JSON.stringify(g)),len=Math.ceil(json.length/4)*4
+ const out=new Uint8Array(28+len+size),view=new DataView(out.buffer)
+ ;[0x46546c67,2,out.length,len,0x4e4f534a].forEach((v,i)=>view.setUint32(i*4,v,true))
+ out.fill(32,20,20+len);out.set(json,20)
+ view.setUint32(20+len,size,true);view.setUint32(24+len,0x004e4942,true)
+ let at=28+len
+ for(const piece of pieces){out.set(piece,at);at+=piece.length}
+ return out.buffer
+ }
+ return {g,write,attr,finish}
+}
+
+function inverse(m){
+ const a=m.slice(0,3),b=m.slice(4,7),c=m.slice(8,11),t=m.slice(12,15)
+ const u=cross(b,c),v=cross(c,a),w=cross(a,b),d=dot(a,u)
+ check(Math.abs(d)>1e-10,'骨骼或网格矩阵不可逆')
+ return [u[0]/d,v[0]/d,w[0]/d,0,u[1]/d,v[1]/d,w[1]/d,0,u[2]/d,v[2]/d,w[2]/d,0,-dot(t,u)/d,-dot(t,v)/d,-dot(t,w)/d,1]
+}
+function transformGeometry(geom,m){
+ const im=inverse(m),pos=geom.pos.slice(),normal=geom.norm?.slice()
+ for(let i=0;i<pos.length;i+=3){
+ for(let k=0;k<3;k++){
+ pos[i+k]=m[k]*geom.pos[i]+m[k+4]*geom.pos[i+1]+m[k+8]*geom.pos[i+2]+m[k+12]
+ if(normal)normal[i+k]=im[4*k]*geom.norm[i]+im[4*k+1]*geom.norm[i+1]+im[4*k+2]*geom.norm[i+2]
+ }
+ if(normal){
+ const len=Math.hypot(normal[i],normal[i+1],normal[i+2])
+ if(len>1e-7)for(let j=0;j<3;j++)normal[i+j]/=len
+ else normal[i+1]=1
+ }
+ }
+ return {pos,normal}
+}
+function meshAttributes(writer,geom,m){
+ const {attr}=writer,{pos,normal}=transformGeometry(geom,m)
+ const min=[Infinity,Infinity,Infinity],max=min.map(x=>-x)
+ for(let i=0;i<pos.length;i++){const k=i%3;min[k]=Math.min(min[k],pos[i]);max[k]=Math.max(max[k],pos[i])}
+ const n=normal||normals(pos,geom.faces)
+ const a={POSITION:attr(pos,'VEC3',{min,max}),NORMAL:attr(n,'VEC3')}
+ if(geom.uv)a.TEXCOORD_0=attr(geom.uv,'VEC2')
+ if(geom.color)a.COLOR_0=attr(geom.color,'VEC4',{normalized:true})
+ if(geom.skin){
+ a.JOINTS_0=attr(geom.skin.joints,'VEC4')
+ a.WEIGHTS_0=attr(geom.skin.weights,'VEC4')
+ }
+ return a
+}
+function writeSkin(writer,bones,transform){
+ const {g,attr}=writer,world=[],joints=[],inverseBind=new Float32Array(bones.length*16)
+ const root=g.nodes.push({name:'Armature',matrix:transform,children:[]})-1
+ g.scenes[0].nodes.push(root)
+ bones.forEach(({parent,...bone},i)=>{
+  const parentNode=parent<0?root:joints[parent]
+  joints.push(g.nodes.push(bone)-1)
+  ;(g.nodes[parentNode].children??=[]).push(joints[i])
+  world.push(mul(parent<0?transform:world[parent],trs(bone)))
+  inverseBind.set(inverse(world[i]),16*i)
+ })
+ return (g.skins??=[]).push({name:'Skeleton',skeleton:root,joints,inverseBindMatrices:attr(inverseBind,'MAT4')})-1
+}
+async function convert(ydd,ytd,name,report=()=>{},keep=true,yft,detail=true){
+ report('读取 YDD 网格')
+ const model=await resource(ydd,'YDD'),images=new Map(),warnings=new Set()
+ let external=null
+ if(ytd){
+  report('解压 YTD 贴图')
+  readDictionary(await resource(ytd,'YTD'),0,images)
+ }
+ if(yft&&keep&&!model.list(48).some(d=>model.ptr(d+24,true)!==null)){
+  const r=await resource(yft,'YFT'),dr=r.ptr(48,true)
+  if(dr!==null)external=skeleton(r,r.ptr(dr+24,true))
+ }
+ const parts=drawables(model,external,keep,images,warnings)
+ const writer=glbWriter(),{g,write,attr}=writer,cache=new Map(),skins=new Map(),materials=new Map()
+ const box=bounds(parts.map(p=>({p:p.geom.pos,m:ident()})))
+ // Map Z up to Y up and -Y forward to +Z, preserving handedness.
+ const transform=[1,0,0,0, 0,0,-1,0, 0,1,0,0, 0,box.dim[2]/2-box.center[2],0,1]
+ let triangles=0,vertices=0,joints=0,pixelCount=0
+ async function texture(label,role){
+  if(!label)return null
+  const key=textureKey(label),t=images.get(key),id=role+'/'+key
+  if(!t){if(ytd||images.size)warnings.add('缺少贴图 '+label);return null}
+  if(cache.has(id))return cache.get(id)
+  report('处理贴图 · '+t.name)
+  await new Promise(resolve=>setTimeout(resolve,0))
+  pixelCount+=t.w*t.h
+  check(pixelCount<=96*1024*1024,'贴图总像素过多，请关闭材质细节或拆分模型')
+  let decoded
+  try{decoded=decodeTexture(t,role)}catch(e){warnings.add(t.name+' · '+e.message);return null}
+  const png=await makePng(t.w,t.h,decoded.rgba)
+  const source=(g.images??=[]).push({bufferView:write(png),mimeType:'image/png',name:t.name+(role==='spec'?'_roughness':'')})-1
+  const index=(g.textures??=[]).push({source})-1,hit={index,alpha:decoded.alpha}
+  cache.set(id,hit)
+  return hit
+ }
+ async function material(slots){
+  const key=JSON.stringify(slots)
+  if(materials.has(key))return materials.get(key)
+  const mr={metallicFactor:0,roughnessFactor:.78}
+  const mat={name:slots.diffuse||'Default',doubleSided:true,pbrMetallicRoughness:mr}
+  const color=await texture(slots.diffuse,'diffuse')
+  if(color){
+   mr.baseColorTexture={index:color.index}
+   if(color.alpha){mat.alphaMode='MASK';mat.alphaCutoff=.45}
+  }else mr.baseColorFactor=[.56,.58,.64,1]
+  if(detail){
+   const normal=await texture(slots.normal,'normal'),spec=await texture(slots.spec,'spec')
+   if(normal)mat.normalTexture={index:normal.index}
+   if(spec){mr.metallicRoughnessTexture={index:spec.index};mr.roughnessFactor=1}
+  }
+  const index=g.materials.push(mat)-1
+  materials.set(key,index)
+  return index
+ }
+ for(const {geom,slots,rig,name:partName} of parts){
+  const attributes=meshAttributes(writer,geom,transform)
+  const primitive={attributes,indices:attr(geom.faces,'SCALAR'),material:await material(geom.uv?slots:{})}
+  const node={name:partName,mesh:g.meshes.push({name:partName,primitives:[primitive]})-1}
+  if(geom.skin){
+   if(!skins.has(rig)){skins.set(rig,writeSkin(writer,rig,transform));joints+=rig.length}
+   node.skin=skins.get(rig)
+  }
+  g.scenes[0].nodes.push(g.nodes.push(node)-1)
+  vertices+=geom.pos.length/3;triangles+=geom.faces.length/3
+ }
+ if(!cache.size)warnings.add(ytd?'未匹配到贴图，请检查 YTD 是否配套':'已导出无贴图模型，可添加 YTD 后重新转换')
+ report('封装 GLB')
+ return {name,data:writer.finish(),warnings:[...warnings],triangles,vertices,joints,textures:cache.size}
+}
+
+function safeName(name){
+ return name.normalize('NFC').trim().replace(/\.glb$/i,'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.+|[ .]+$/g,'').slice(0,120)||'model'
+}
+function classify(file,path=file.webkitRelativePath||file.name){
+ const match=/^(.*)\.(ydd|ytd|yft)$/i.exec(file.name)
+ if(!match||file.name.startsWith('.'))return null
+ return {file,dir:path.slice(0,path.length-file.name.length).replace(/\/$/,'').normalize('NFC'),base:match[1].normalize('NFC'),type:match[2].toLowerCase()}
+}
+function pairFiles(items){
+ const groups=new Map(),jobs=[],seen=new Set(),unmatched=[]
+ for(const item of items){
+  if(!groups.has(item.dir))groups.set(item.dir,{ydd:[],ytd:[],yft:[]})
+  groups.get(item.dir)[item.type].push(item)
+ }
+ for(const [dir,{ydd,ytd,yft}] of groups){
+  const used=new Set()
+  for(const d of ydd){
+   const same=x=>x.base.toLowerCase()===d.base.toLowerCase()
+   let blocked=ydd.filter(same).length>1
+   function match(group){
+    const candidates=group.filter(same)
+    if(candidates.length>1||(!candidates.length&&group.length>1))blocked=true
+    const item=candidates[0]||(group.length===1?group[0]:null)
+    if(item)used.add(item)
+    return item
+   }
+   const t=match(ytd),f=match(yft)
+   const base=safeName(d.base)
+   let name=base,num=1
+   while(seen.has(name.toLowerCase()))name=base+'_'+(++num)
+   seen.add(name.toLowerCase())
+   jobs.push({d,t,f,dir,name:name+'.glb',blocked})
+  }
+  unmatched.push(...[...ytd,...yft].filter(t=>!used.has(t)))
+ }
+ return {jobs,unmatched}
+}
+async function dropped(transfer){
+ const queue=Array.from(transfer.items||[],i=>({entry:i.webkitGetAsEntry?.(),file:i.getAsFile()}))
+ const output=[]
+ async function visit(entry,parent){
+ const path=parent+entry.name
+ if(entry.isFile){
+ if(/\.(ytd|ydd|yft)$/i.test(path))output.push(classify(await new Promise((ok,no)=>entry.file(ok,no)),path))
+ }else if(entry.isDirectory){
+ const reader=entry.createReader()
+ while(true){
+ const batch=await new Promise((ok,no)=>reader.readEntries(ok,no))
+ if(!batch.length)break
+ for(const child of batch)await visit(child,path+'/')
+ }
+ }
+ }
+ if(!queue.length)return Array.from(transfer.files,f=>classify(f)).filter(Boolean)
+ for(const {entry,file} of queue){
+ if(entry)await visit(entry,'')
+ else if(file)output.push(classify(file))
+ }
+ return output.filter(Boolean)
+}
+
+// Preview is optional. A missing WebGL context must not prevent export.
+function createPreview(){
+const canvas=$('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true})
+if(!gl)throw Error('WebGL 2 unavailable')
+const vs=`#version 300 es
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 uv;
+layout(location=3) in vec4 color;
+layout(location=4) in vec2 uv1;
+uniform mat4 model;
+uniform vec3 center,eye;
+uniform mat3 basis;
+uniform float size,aspect,fov;
+out vec3 P,N;
+out vec2 UV,UV1;
+out vec4 C;
+void main(){
+ P=((model*vec4(pos,1.)).xyz-center)/size;
+ N=transpose(inverse(mat3(model)))*normal;
+ C=color;UV=uv;UV1=uv1;
+ vec3 v=(P-eye)*basis;
+ float d=-v.z;
+ gl_Position=vec4(v.x/(fov*aspect),v.y/fov,1.000004*d-.002,d);
+ gl_PointSize=2.;
+}`
+const fs=`#version 300 es
+precision highp float;
+in vec3 P,N;
+in vec2 UV,UV1;
+in vec4 C;
+out vec4 frag;
+uniform vec3 eye,emission,tint;
+uniform mat3 basis;
+uniform vec4 base;
+uniform float rough,metal,power,cutoff;
+uniform int mode,flags,uvMask,lighting,sampleType;
+uniform sampler2D tex,orm,normalMap,emitMap,aoMap;
+vec2 coord(int bit){return (uvMask&bit)!=0?UV1:UV;}
+float sq(float x){return x*x;}
+void main(){
+ vec4 b=base*C;
+ if((flags&1)!=0){vec4 t=texture(tex,coord(1));b*=vec4(pow(t.rgb,vec3(2.2)),t.a);}
+ if(mode==0&&b.a<cutoff)discard;
+ if(mode==2){frag=vec4(tint,1.);return;}
+ vec3 n=normalize(N);
+ if(length(N)<.001)n=normalize(cross(dFdx(P),dFdy(P)));
+ vec3 V=normalize(eye-P);
+ if(dot(n,V)<0.)n=-n;
+ float r=rough,m=metal,ao=1.;
+ vec3 e=emission;
+ if((flags&2)!=0){vec3 mr=texture(orm,coord(2)).rgb;r*=mr.g;m*=mr.b;}
+ if((flags&4)!=0){
+ vec2 uv=coord(4),dx=dFdx(uv),dy=dFdy(uv);
+ vec3 u=dFdx(P),v=dFdy(P);
+ vec3 T=cross(v,n)*dx.x+cross(n,u)*dy.x,B=cross(v,n)*dx.y+cross(n,u)*dy.y;
+ float l=inversesqrt(max(1.e-16,max(dot(T,T),dot(B,B))));
+ vec3 map=texture(normalMap,uv).rgb*2.-1.;
+ n=normalize(mat3(T*l,B*l,n)*map);
+ }
+ if((flags&8)!=0)e*=pow(texture(emitMap,coord(8)).rgb,vec3(2.2));
+ if((flags&16)!=0)ao=texture(aoMap,coord(16)).r;
+ if(mode==1){b=vec4(.55,.575,.63,1.);r=.65;m=.08;e=vec3(0);ao=1.;}
+ r=clamp(r,.06,1.);
+ vec3 L=normalize(basis*vec3(lighting==1?.8:-.65,1.,.64));
+ vec3 R=reflect(-V,n),rv=R*basis;
+ float nl=max(0.,dot(n,L)),nv=clamp(dot(n,V),0.,1.);
+ float fres=pow(1.-nv,4.);
+ vec3 sky=mix(vec3(.15,.16,.205),vec3(.68,.72,.81),smoothstep(-1.,1.,n.y));
+ vec3 key=vec3(1.04,1.,.949);
+ if(lighting==1){sky*=1.22;key=vec3(.89,.95,1.);}
+ if(lighting==2){sky*=vec3(1.12,.86,.66);key=vec3(1.25,.84,.55);}
+ if(lighting==3){sky*=vec3(.62,.87,1.16);key=vec3(.63,.84,1.27);}
+ float spec=pow(max(dot(R,L),0.),mix(200.,3.,sqrt(r)));
+ float softbox=smoothstep(.69-r*.3,.71+r*.29,rv.y+.27*rv.x)*smoothstep(-.92,-.64,rv.z);
+ float edge=smoothstep(.63,.96,rv.x)*smoothstep(-.6,.8,rv.y);
+ float rim=pow(max(dot(n,normalize(basis*vec3(.8,.65,-.7))),0.),3.);
+ vec3 F0=mix(vec3(.04),b.rgb,m);
+ vec3 diffuse=b.rgb*(sky*.79+key*(.85*nl+.12)+rim*.44)*(1.-.43*m);
+ vec3 refl=F0*(key*spec*(3.-2.5*r)+(softbox*1.7+edge)*sq(1.-r)+m*(.23+.34*R.y));
+ vec3 light=diffuse+refl+(fres*(.075+.32*rim)+rim*.082)*vec3(.76,.86,1.);
+ if(sampleType==1&&mode==0){
+ float stripe=smoothstep(.45,.49,rv.y+.29*rv.x)*(1.-smoothstep(.72,.77,rv.y+.29*rv.x))*smoothstep(-.3,.6,-rv.x);
+ light=vec3(.002,.005,.012)+vec3(.4,.62,1.)*(.025*max(0.,rv.y)+.08*stripe+.05*softbox+.072*edge+.25*fres);
+ }
+ if(sampleType==2&&mode==0)e*=.9+.1*sin(2.85*gl_FragCoord.y);
+ if((flags&32)!=0&&mode==0)light=b.rgb;
+ else light*=power*ao;
+ vec3 mapped=light/(1.+.23*light)*1.12+e;
+ frag=vec4(pow(max(mapped,vec3(0)),vec3(1./2.2)),cutoff<0.?b.a:1.);
+}`
+const groundVS=`#version 300 es
+out vec2 screen;
+void main(){screen=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(screen,0.,1.);}`
+const groundFS=`#version 300 es
+precision highp float;
+in vec2 screen;
+uniform vec3 eye,bg;
+uniform mat3 basis;
+uniform float fov,aspect,ground,spread;
+uniform int flags;
+out vec4 frag;
+void main(){
+ vec2 st=vec2(screen.x*aspect,screen.y);
+ vec3 D=basis*vec3(st*fov,-1.);
+ vec3 c=bg;
+ if((flags&4)!=0)c=mix(vec3(.104,.108,.135),vec3(.246,.254,.304),exp(-.79*dot(st,st)));
+ float d=(ground-eye.y)/D.y;
+ vec2 p=eye.xz+D.xz*d;
+ vec2 coord=p*8.;
+ vec2 aa=max(fwidth(coord),vec2(.0001));
+ vec2 line=abs(fract(coord-.5)-.5)/aa;
+ float grid=1.-min(min(line.x,line.y),1.);
+ if(d>0.&&eye.y>ground){
+ float opacity=exp(-.24*dot(p,p))*smoothstep(0.,.12,-D.y)*.15;
+ if((flags&1)!=0)c=mix(c,vec3(dot(c,vec3(.333))>.51?0.:1.),opacity*grid);
+ if((flags&2)!=0){
+ vec2 v=p/max(.12,spread);v.y*=1.34;
+ c*=1.-.52*exp(-dot(v,v)*5.)-.3*exp(-dot(v,v)*17.);
+ }
+ }
+ frag=vec4(c,1.);
+}`
+function program(v,f){
+ const p=gl.createProgram()
+ for(const [type,code] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+ const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s)
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+ gl.attachShader(p,s);gl.deleteShader(s)
+ }
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ let u={}
+ for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){let n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
+ return {p,u}
+}
+const object=program(vs,fs),floor=program(groundVS,groundFS)
+const white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,white)
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.generateMipmap(gl.TEXTURE_2D)
+function release(o){for(let fn of o?.clean||[])fn();if(o)o.clean=[]}
+function buffer(o,target,ar){
+ let b=gl.createBuffer();o.clean.push(()=>gl.deleteBuffer(b));gl.bindBuffer(target,b);gl.bufferData(target,ar,gl.STATIC_DRAW);return b
+}
+async function prepare(o){
+ o.clean=[];o.textures=new Map()
+ try{
+ let ids=new Set()
+ for(let q of o.parts){
+ let {mat,mr}=q
+ q.maps=[mr.baseColorTexture,mr.metallicRoughnessTexture,mat.normalTexture,mat.emissiveTexture,mat.occlusionTexture]
+ q.maps.forEach(t=>{if(t)ids.add(t.index)})
+ }
+ for(let i of ids){
+ let src=o.texture(i),url=typeof src==='string'?src:URL.createObjectURL(src)
+ let img=new Image()
+ try{img.src=url;await img.decode()}catch{throw Error('贴图解码失败，请使用内嵌 PNG 或 JPEG 贴图')}finally{if(typeof src!=='string')URL.revokeObjectURL(url)}
+ const tex=gl.createTexture();o.clean.push(()=>gl.deleteTexture(tex));o.textures.set(i,tex)
+ gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+ const sampler=o.g.samplers?.[o.g.textures[i].sampler]
+ for(let [p,v] of [[gl.TEXTURE_WRAP_S,sampler?.wrapS],[gl.TEXTURE_WRAP_T,sampler?.wrapT],[gl.TEXTURE_MIN_FILTER,sampler?.minFilter],[gl.TEXTURE_MAG_FILTER,sampler?.magFilter]])if(v)gl.texParameteri(gl.TEXTURE_2D,p,v)
+ gl.generateMipmap(gl.TEXTURE_2D)
+ }
+ for(let q of o.parts){
+ q.vao=gl.createVertexArray();o.clean.push(()=>gl.deleteVertexArray(q.vao));gl.bindVertexArray(q.vao)
+ q.attrs=[q.p,q.n,q.uv,q.col,q.uv1].map((ar,i)=>{
+ if(!ar)return null
+ const b=buffer(o,gl.ARRAY_BUFFER,ar instanceof Float32Array?ar:new Float32Array(ar))
+ gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,ar.length/(q.p.length/3),gl.FLOAT,false,0,0)
+ return b
+ })
+ q.original=buffer(o,gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(q.idx))
+ }
+ gl.bindVertexArray(null)
+ o.parts.sort((a,b)=>(a.mat.alphaMode==='BLEND')-(b.mat.alphaMode==='BLEND'))
+ return o
+ }catch(e){release(o);throw e}
+}
+function wireIndices(q){
+ const a=q.idx,n=q.mode===4?Math.floor(a.length/3):a.length-2,out=new Uint32Array(n*6)
+ for(let i=0;i<n;i++){let j=q.mode===4?3*i:i,x=q.mode===6?a[0]:a[j],y=a[j+1],z=a[j+2];out.set([x,y,y,z,z,x],6*i)}
+ return out
+}
+const state={mode:0,bg:[0,0,0],gradient:true,grid:true,shadow:true,spin:false,studio:0,power:1}
+let scene,az=0,alt=0,dist=2.4,pan=[0,0,0],basis,dirty=true
+const fov=.32
+function camera(){
+ const x=[Math.cos(az),0,-Math.sin(az)],z=[Math.sin(az)*Math.cos(alt),Math.sin(alt),Math.cos(az)*Math.cos(alt)]
+ basis=[...x,...cross(z,x),...z]
+ return z.map((v,i)=>v*dist+pan[i])
+}
+function render(animated=false){
+ const scale=Math.min(2,devicePixelRatio||1)
+ let w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale))
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h)
+ const eye=camera(),{size,center,dim}=scene.box
+ function start({p,u}){
+ gl.useProgram(p);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.basis,false,basis);gl.uniform1f(u.fov,fov);gl.uniform1f(u.aspect,w/h);return u
+ }
+ gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT)
+ let g=start(floor)
+ gl.uniform3fv(g.bg,state.bg);gl.uniform1f(g.ground,-.5*dim[1]/size-.001);gl.uniform1f(g.spread,Math.max(dim[0],dim[2])/size)
+ gl.uniform1i(g.flags,+state.grid+2*state.shadow+4*state.gradient);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+ let u=start(object)
+ gl.uniform3fv(u.center,center);gl.uniform1f(u.size,size);gl.uniform1i(u.mode,state.mode);gl.uniform1i(u.lighting,state.studio);gl.uniform1f(u.power,state.power)
+ gl.uniform3fv(u.tint,[.25,.19,.65])
+ ;['tex','orm','normalMap','emitMap','aoMap'].forEach((name,i)=>gl.uniform1i(u[name],i))
+ gl.vertexAttrib4f(3,1,1,1,1)
+ for(let q of scene.parts){
+ let {mat,mr}=q
+ gl.bindVertexArray(q.vao)
+ if(animated&&q.src)for(let i=0;i<2;i++){gl.bindBuffer(gl.ARRAY_BUFFER,q.attrs[i]);gl.bufferSubData(gl.ARRAY_BUFFER,0,i?q.n:q.p)}
+ let blend=mat.alphaMode==='BLEND'&&state.mode===0
+ if(blend){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}
+ gl.uniformMatrix4fv(u.model,false,q.m)
+ gl.uniform4fv(u.base,mr.baseColorFactor||[1,1,1,1]);gl.uniform1f(u.rough,mr.roughnessFactor??1);gl.uniform1f(u.metal,mr.metallicFactor??1)
+ gl.uniform1f(u.cutoff,blend?-1:mat.alphaMode==='MASK'?(mat.alphaCutoff??.5):0)
+ gl.uniform3fv(u.emission,mat.emissiveFactor||[0,0,0]);gl.uniform1i(u.sampleType,scene.example?(mat.name==='glass'?1:mat.name==='led'?2:0):0)
+ let flags=mat.extensions?.KHR_materials_unlit?32:0,uvMask=0
+ q.maps.forEach((m,i)=>{
+ gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,m?scene.textures.get(m.index):white)
+ if(m){flags|=1<<i;if(m.texCoord===1)uvMask|=1<<i}
+ })
+ gl.uniform1i(u.flags,flags);gl.uniform1i(u.uvMask,uvMask)
+ let wire=state.mode===2&&q.mode>=4
+ if(wire&&!q.wire){let lines=wireIndices(q);q.wire=buffer(scene,gl.ELEMENT_ARRAY_BUFFER,lines);q.lineCount=lines.length}
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wire?q.wire:q.original)
+ gl.drawElements(wire?gl.LINES:q.mode,wire?q.lineCount:q.idx.length,gl.UNSIGNED_INT,0)
+ }
+ gl.bindVertexArray(null);gl.depthMask(true);gl.disable(gl.BLEND)
+ drawAxes();dirty=false
+}
+
+state.bg=[.932,.939,.98];state.gradient=false
+function drawAxes(){}
+let seq=0
+function fit(){
+ if(!scene)return
+ pan=[0,0,0];az=0;alt=.04;camera()
+ const {dim,size}=scene.box,aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
+ dist=.1
+ for(let i=0;i<8;i++){
+ const p=dim.map((v,j)=>v*((i&(1<<j))?1:-1)*.5/size)
+ const lens=Math.max(Math.abs(dot(p,basis.slice(0,3)))/aspect/.83,Math.abs(dot(p,basis.slice(3,6)))/.82)
+ dist=Math.max(dist,dot(p,basis.slice(6))+lens/fov)
+ }
+ dirty=true
+}
+function zoom(f){dist=Math.max(.025,Math.min(90,dist*f));dirty=true}
+const pointers=new Map()
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onwheel=e=>{e.preventDefault();if(scene)zoom(Math.exp(Math.min(1,Math.max(-1,e.deltaY*(e.deltaMode?.04:.0013)))))}
+canvas.ondblclick=fit
+canvas.onpointerdown=e=>{if(scene){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY])}}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>pointers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ const a=pointers.get(e.pointerId);if(!a||!scene)return
+ const b=[e.clientX,e.clientY],dx=b[0]-a[0],dy=b[1]-a[1]
+ pointers.set(e.pointerId,b)
+ if(pointers.size===2||e.buttons!==1||e.shiftKey){
+ const second=[...pointers.values()].find(v=>v!==b)
+ if(second)zoom((Math.hypot(...vsub(a,second))||1)/(Math.hypot(...vsub(b,second))||1))
+ const k=dist*fov*(second?1:2)/canvas.clientHeight
+ pan=pan.map((v,i)=>v+k*(dy*basis[3+i]-dx*basis[i]))
+ }else{
+ az-=dx*.008;alt=Math.min(Math.PI/2,Math.max(-Math.PI/2,alt+dy*.008))
+ }
+ dirty=true
+}
+function toggle(id,pressed){el(id).setAttribute('aria-pressed',String(pressed));dirty=true}
+el('fit').onclick=fit
+el('wire').onclick=()=>{state.mode=state.mode?0:2;toggle('wire',state.mode===2)}
+el('spin').onclick=()=>{state.spin=!state.spin;toggle('spin',state.spin)}
+function enlarge(big){
+ el('preview').classList.toggle('big',big)
+ el('full').title=big?'退出全屏':'全屏预览'
+ document.body.style.overflow=big?'hidden':''
+ fit()
+}
+el('full').onclick=()=>enlarge(!el('preview').classList.contains('big'))
+document.addEventListener('keydown',e=>{if(e.key==='Escape')enlarge(false)})
+new ResizeObserver(fit).observe(canvas)
+let last=0
+function frame(now){
+ if(scene){
+ if(state.spin&&!pointers.size){az+=Math.min(.1,(now-last)/1000)*.55;dirty=true}
+ if(dirty)render()
+ }
+ last=now;requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+return {
+ clear(){
+ seq++;release(scene);scene=null;canvas.hidden=true;state.mode=0;state.spin=false
+ toggle('wire',false);toggle('spin',false)
+ },
+ async show(result){
+ const ticket=++seq,prepared=await prepare(readGLB(result.data))
+ if(ticket!==seq){release(prepared);return}
+ release(scene);scene=prepared;canvas.hidden=false;fit();render()
+ }
+}
+}
+
+let items=[],jobs=[],unmatched=[],selected=null,running=false,viewer=null,revision=0
+const inputs=type=>items.filter(x=>x.type===type)
+const mb=bytes=>(bytes/1048576).toFixed(2)+' MB'
+const sleepFrame=()=>new Promise(r=>setTimeout(r,16))
+function notify(text){el('message').textContent=text;el('message').hidden=!text}
+function working(text){el('progress').hidden=!text;el('progressText').textContent=text}
+function resetView(){
+ revision++;selected=null;working('')
+ viewer?.clear()
+ el('empty').hidden=false;el('emptyTitle').textContent='等待模型转换';el('emptyTip').textContent='转换完成后，可在这里查看 3D 模型'
+ el('stageHint').hidden=true;el('resultName').textContent='转换结果';el('stats').textContent='暂无可下载的文件'
+ el('download').disabled=true
+ for(const b of all('nav button'))b.disabled=true
+}
+function update(){
+ for(const type of ['ydd','ytd','yft']){
+ const group=inputs(type),has=group.length>0,box=el(type+'Box')
+ box.classList.toggle('loaded',has)
+ box.querySelector('.remove').hidden=!has
+ const text=!has?({ydd:'拖入 .ydd，或一次选中整组文件',ytd:'可选 · 拖入 .ytd 载入材质',yft:'可选 · 优先使用 YDD 内置骨架'})[type]:group.length===1?group[0].file.name+' · '+mb(group[0].file.size):group.length+' 个文件 · '+mb(group.reduce((n,f)=>n+f.file.size,0))
+ el(type+'Text').textContent=text;el(type).title=text
+ }
+ for(const id of ['folder','ydd','ytd','yft','detail','keep','convert'])el(id).disabled=running
+ for(const b of all('.remove'))b.disabled=running
+ el('reset').disabled=running||!items.length
+ el('filename').disabled=running||jobs.length!==1
+ el('filename').placeholder=jobs.length>1?'按目录与文件名生成':'自动命名'
+ el('convert').innerHTML=icon('transform')+(running?'正在转换…':jobs.length>1?'批量转换 ('+jobs.length+')':'开始转换')
+ queue()
+}
+function queue(){
+ const rows=el('rows'),ok=jobs.filter(j=>j.result).length
+ el('queue').hidden=jobs.length<2
+ el('count').textContent=ok+' / '+jobs.length
+ el('zip').disabled=running||!ok
+ rows.replaceChildren()
+ if(jobs.length<2)return
+ for(let job of jobs){
+ const row=document.createElement('div'),path=document.createElement('button'),b=document.createElement('b'),sub=document.createElement('small'),status=document.createElement('span'),dl=document.createElement('button')
+ row.className='job flex'+(selected===job?' active':'')
+ path.className='path';path.disabled=!job.result||running;path.onclick=()=>show(job)
+ b.textContent=job.name
+ sub.textContent=job.error||job.result?.warnings.join('、')||((job.dir?job.dir+'/':'')+job.d.file.name+' + '+(job.t?.file.name||'未提供 YTD')+(job.f?' + '+job.f.file.name:''))
+ sub.title=sub.textContent;path.append(b,sub)
+ const warn=job.result?.warnings.length
+ status.className='tag '+(job.error||job.blocked?'bad':warn||(!job.t&&!job.result)?'warn':job.result?'done':'')
+ status.textContent=job.error?'失败':job.blocked?'配对冲突':job.active?'转换中':warn?'有提示':job.result?mb(job.result.data.byteLength):job.t?'待转换':'无 YTD'
+ dl.innerHTML=icon('download');dl.title='下载 '+job.name;dl.disabled=!job.result;dl.onclick=()=>saveGLB(job)
+ row.append(path,status,dl);rows.append(row)
+ }
+}
+function refresh(){
+ resetView()
+ ;({jobs,unmatched}=pairFiles(items))
+ el('filename').value=jobs.length===1?jobs[0].name.slice(0,-4):''
+ update()
+ const messages=[]
+ if(jobs.some(j=>j.blocked))messages.push('存在重名或多个候选文件，请把每组文件放入独立目录，再导入父文件夹。')
+ if(unmatched.length)messages.push('有 '+unmatched.length+' 个辅助文件尚未匹配，请添加同目录的 YDD。')
+ if(jobs.some(j=>!j.t&&!j.blocked))messages.push('未配对 YTD 的模型仅使用内置贴图。')
+ notify(messages.join(' '))
+}
+function importItems(list){
+ if(running)return
+ if(!list.length){notify('没有找到 YDD、YTD 或 YFT 文件，请先解压模型压缩包。');return}
+ const single=!list.some(x=>x.dir)&&new Set(list.map(x=>x.type)).size===list.length
+ if(single&&jobs[0]?.result&&list.some(x=>x.type==='ydd'))items=[]
+ if(single&&!items.some(x=>x.dir)&&items.length===new Set(items.map(x=>x.type)).size){
+ items=items.filter(x=>!list.some(i=>i.type===x.type)).concat(list)
+ }else items=list
+ refresh()
+}
+for(const type of ['ydd','ytd','yft']){
+ el(type).onclick=()=>{el('files').accept='.ydd,.ytd,.yft';el('files').click()}
+ el(type+'Box').querySelector('.remove').onclick=()=>{items=items.filter(x=>x.type!==type);refresh()}
+}
+el('folder').onclick=()=>el('folders').click()
+for(let i of ['files','folders'])el(i).onchange=e=>{
+ const list=Array.from(e.target.files,f=>classify(f)).filter(Boolean)
+ e.target.value='';importItems(list)
+}
+el('help').onclick=()=>el('guide').showModal()
+el('close').onclick=()=>el('guide').close()
+el('reset').onclick=()=>{items=[];refresh()}
+let dragTimer
+window.ondragover=e=>{
+ e.preventDefault();if(running)return
+ el('drag').hidden=false;clearTimeout(dragTimer);dragTimer=setTimeout(()=>el('drag').hidden=true,400)
+}
+window.ondrop=async e=>{
+ e.preventDefault();el('drag').hidden=true;if(running)return
+ try{importItems(await dropped(e.dataTransfer))}catch{notify('无法读取拖入的目录，请使用「导入文件夹」。')}
+}
+function save(data,name,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}))
+ a.download=name;document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function saveGLB(job){
+ const name=jobs.length===1&&el('filename').value.trim()?safeName(el('filename').value)+'.glb':job.name
+ save(job.result.data,name,'model/gltf-binary')
+}
+el('filename').oninput=()=>{if(selected)el('resultName').textContent=el('filename').value.trim()?safeName(el('filename').value)+'.glb':selected.name}
+el('download').onclick=()=>{if(selected)saveGLB(selected)}
+el('zip').onclick=()=>{try{save(zipFiles(jobs.filter(j=>j.result).map(j=>j.result)),'MeshShift.zip')}catch(e){notify(e.message)}}
+async function show(job){
+ const id=++revision,r=job.result
+ selected=job;queue()
+ el('download').disabled=false;el('resultName').textContent=job.name
+ const stats=[mb(r.data.byteLength),r.triangles.toLocaleString()+' 面',r.textures+' 贴图',r.joints+' 骨骼'].join(' · ')
+ el('stats').textContent=stats;el('stats').title=stats
+ if(jobs.length===1)notify(r.warnings.join('、'))
+ working('载入 3D 预览')
+ try{
+ viewer??=createPreview()
+ await viewer.show(r)
+ if(id!==revision)return
+ el('empty').hidden=true;el('stageHint').hidden=false
+ for(const b of all('nav button'))b.disabled=false
+ }catch(e){
+ if(id!==revision)return
+ console.warn(e);viewer?.clear();$('canvas').hidden=true;el('empty').hidden=false
+ el('emptyTitle').textContent='转换完成，可下载 GLB'
+ el('emptyTip').textContent='预览不可用，请在支持 WebGL 2 的浏览器中打开'
+ el('stageHint').hidden=true;for(const b of all('nav button'))b.disabled=true
+ }finally{if(id===revision)working('')}
+}
+el('detail').onchange=el('keep').onchange=()=>{
+ if(jobs.some(j=>j.result)){for(const job of jobs)delete job.result;resetView();update();notify('导出设置已修改，请重新转换。')}
+}
+el('convert').onclick=async()=>{
+ if(running)return
+ if(!jobs.length){el('ydd').click();return}
+ if(jobs.every(j=>j.blocked)){notify('无法确定文件配对，请按子文件夹导入。');return}
+ if(jobs.length===1){
+ let name=safeName(el('filename').value.trim()||jobs[0].name)
+ el('filename').value=name;jobs[0].name=name+'.glb'
+ }
+ running=true;resetView();notify('')
+ for(let j of jobs){j.error='';j.result=null}
+ update()
+ let total=0
+ try{
+ for(let i=0;i<jobs.length;i++){
+ const job=jobs[i]
+ if(job.blocked)continue
+ const report=msg=>working((jobs.length>1?(i+1)+' / '+jobs.length+'　':'')+msg)
+ job.active=true;queue();report('读取源文件');await sleepFrame()
+ try{
+ check(total<768*1024*1024,'本次结果已超过 768 MB，请分批转换')
+ const [ydd,ytd,yft]=await Promise.all([job.d.file.arrayBuffer(),job.t?.file.arrayBuffer(),job.f?.file.arrayBuffer()])
+ job.result=await convert(ydd,ytd,job.name,report,el('keep').checked,yft,el('detail').checked)
+ total+=job.result.data.byteLength
+ }catch(e){job.error=e.message||'转换失败'}
+ job.active=false
+ }
+ }finally{running=false;working('');update()}
+ const done=jobs.filter(j=>j.result)
+ if(done.length)await show(done[0])
+ if(!done.length)notify(jobs[0].error||'转换失败，请检查下方队列。')
+ else if(done.length<jobs.length)notify('已转换 '+done.length+' 组，其他文件请查看队列提示。ZIP 仅包含成功的结果。')
+}
+update()
+
+</script></body></html>

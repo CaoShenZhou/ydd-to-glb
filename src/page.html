@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:;">
+<title>MeshShift · YDD + YTD 转 GLB</title>
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header><div class="wrap flex">
+<div class="brand flex"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+<path d="M20 1 37 10.6 20 20.2 3 10.6Z" fill="#8478ff"/><path d="M3 14 18.5 22.7V39L3 30Z" fill="#6051ed"/><path d="M21.5 22.7 37 14V30L21.5 39Z" fill="#402bc3"/><path d="M20 7.6 25.4 10.6 20 13.7 14.6 10.6Z" fill="white"/>
+</svg>MeshShift</div>
+<div class="grow"></div>
+<span class="local flex" data-i="safe">仅本地处理</span><i class="line"></i>
+<button id="help" data-i="help">使用帮助</button>
+</div></header>
+<main class="wrap">
+<div class="headline flex"><div><h1>YDD + YTD <span>转</span> GLB</h1><p>将 GTA V 人物模型、贴图和骨骼合并为一个 GLB 文件。</p></div>
+<button id="folder" class="outline" data-i="folder">导入文件夹</button></div>
+<div class="layout">
+<section class="panel source">
+<div class="bar flex"><h2 data-i="layers">源文件</h2><button id="reset" data-i="reset" disabled>清空</button></div>
+<div class="fields">
+<div class="slot" id="yddBox">
+<button class="zone" id="ydd" aria-label="选择 YDD 模型文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><path d="M28 21 38 26.5V38L28 44 18 38V26.5Z M28 44V32L18 26.5 M28 32 38 26.5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+<span class="zoneText"><b>YDD 模型</b><span id="yddText">拖入 .ydd，或一次选中整组文件</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除模型" data-i="x" hidden></button></div>
+<div class="slot" id="ytdBox">
+<button class="zone" id="ytd" aria-label="选择 YTD 贴图文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><g stroke="currentColor" stroke-width="2"><rect x="17" y="23" width="22" height="19" rx="3"/><circle cx="23" cy="29" r="1.6"/><path d="M18 39 24 34 27 36 33 30 39 36" stroke-linejoin="round"/></g></svg>
+<span class="zoneText"><b>YTD 贴图</b><span id="ytdText">可选 · 拖入 .ytd 载入材质</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除贴图" data-i="x" hidden></button></div>
+<div class="slot" id="yftBox">
+<button class="zone" id="yft" aria-label="选择 YFT 骨架文件">
+<svg viewBox="0 0 56 60" fill="none" class="doc"><use href="#doc"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="21" cy="40" r="4"/><circle cx="35" cy="25" r="4"/><path d="m21 36 10-11m-6 15 10-11"/></g></svg>
+<span class="zoneText"><b>YFT 骨架</b><span id="yftText">可选 · 优先使用 YDD 内置骨架</span></span>
+<i data-i="add"></i></button><button class="remove" title="移除骨架" data-i="x" hidden></button></div>
+<div id="output" class="flex"><label for="filename">输出名称</label><div class="nameField flex"><input id="filename" placeholder="自动命名" maxlength="120" autocomplete="off"><span>.glb</span></div></div>
+<label class="toggle flex"><span>保留骨骼与蒙皮</span><input id="keep" type="checkbox" checked><i></i></label>
+<label class="toggle flex"><span>导出法线与粗糙度贴图</span><input id="detail" type="checkbox" checked><i></i></label>
+<button id="convert" class="primary" data-i="transform">开始转换</button>
+</div>
+</section>
+<section class="panel preview" id="preview">
+<div class="bar flex"><h2 data-i="cube">模型预览</h2>
+<nav class="flex" aria-label="模型预览工具">
+<button id="spin" title="自动旋转" aria-pressed="false" data-i="rotate" disabled></button>
+<button id="wire" title="线框模式" aria-pressed="false" data-i="wire" disabled></button>
+<button id="fit" title="重置视角" data-i="focus" disabled></button><i class="line"></i>
+<button id="full" title="全屏预览" data-i="full" disabled></button></nav></div>
+<div id="stage"><canvas aria-label="三维预览，左键旋转、右键平移、滚轮缩放" hidden></canvas>
+<div id="empty">
+<svg viewBox="0 0 310 220" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="top" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fcfcff"/><stop offset="1" stop-color="#cdcbff"/></linearGradient>
+<linearGradient id="left"><stop stop-color="#e4e4ff"/><stop offset="1" stop-color="#aaa4fd"/></linearGradient>
+<linearGradient id="right" x2="1" y2="1"><stop stop-color="#a59cf9"/><stop offset="1" stop-color="#7466ed"/></linearGradient>
+<linearGradient id="plate"><stop stop-color="#c5beff"/><stop offset=".5" stop-color="#8f83fb"/><stop offset=".5" stop-color="#6155d8"/><stop offset="1" stop-color="#8c7ffa"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#7562f4" stop-opacity=".34"/><stop offset="1" stop-color="#7461ff" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="155" cy="163" rx="138" ry="56" fill="url(#glow)"/>
+<g stroke-linejoin="round">
+<path d="m155 87 122 64-122 63-122-63z" stroke="#bcb6fb" stroke-dasharray="4 5"/>
+<path d="m65 147 90-46 90 46v9l-90 47-90-47z" fill="url(#plate)" stroke="#9584f3"/>
+<path d="m65 147 90-46 90 46-90 47z" fill="url(#top)" stroke="#a399f7" stroke-width="1.4"/>
+<path d="m83 147 72-37 72 37-72 38z" fill="#9280ef" fill-opacity=".18" stroke="#8877ea"/>
+<path d="M84 147V61M226 147V61M155 185V98" stroke="#856df7" stroke-dasharray="4 5"/>
+<path d="M155 20 226 57 155 95 84 57Z" fill="url(#top)" stroke="#8875f6"/>
+<path d="M84 57 155 95V167L84 129Z" fill="url(#left)" stroke="#8c79ff"/>
+<path d="M155 95 226 57V129L155 167Z" fill="url(#right)" stroke="#7965f4"/>
+<path d="M108 45 179 82V154M131 33 203 70V142M179 33 108 70V142M202 45 131 82V154M84 81 155 119 226 81M84 105 155 143 226 105" stroke="#fff" stroke-opacity=".7"/>
+<path d="M84 57 155 95 226 57M155 95V167" stroke="white" stroke-width="2.2"/>
+<path d="M155 20V92L84 129M155 92 226 129" stroke="#7764e8" stroke-dasharray="4 4" opacity=".48"/>
+<g fill="white" stroke="#7562ed" stroke-width="1.7">
+<circle cx="155" cy="20" r="3.6"/><circle cx="84" cy="57" r="3.6"/><circle cx="226" cy="57" r="3.6"/><circle cx="155" cy="95" r="3.6"/><circle cx="155" cy="167" r="3.6"/><circle cx="84" cy="129" r="3.6"/><circle cx="226" cy="129" r="3.6"/>
+</g></g>
+<path d="M44 93h14m-7-7v14m206-28h10m-5-5v10M90 19h8m-4-4v8m150 84h9m-4.5-4.5v9" stroke="#9888fe" stroke-width="2" stroke-linecap="round"/>
+</svg>
+<b id="emptyTitle">等待模型转换</b><p id="emptyTip">转换完成后，可在这里查看 3D 模型</p>
+</div>
+<span id="stageHint" hidden>左键旋转　右键平移　滚轮缩放</span>
+<div id="progress" role="status" hidden><i></i><strong id="progressText"></strong></div>
+</div>
+<div class="export flex"><div class="grow"><b id="resultName">转换结果</b><p id="stats">暂无可下载的文件</p></div><button id="download" class="outline" data-i="download" disabled>下载 GLB</button></div>
+</section></div>
+<div id="message" role="status" hidden></div>
+<section id="queue" class="panel" hidden><div class="bar flex"><h2 data-i="layers">转换队列</h2><span id="count"></span><div class="grow"></div><button id="zip" class="outline" data-i="download" disabled>打包下载 ZIP</button></div><div id="rows"></div></section>
+<footer class="flex"><span data-i="info">GTA V 传统版 · 请先解压压缩包，可直接拖入整个文件夹</span><span>MeshShift　·　MIT</span></footer>
+</main>
+<div id="drag" hidden><div data-i="folder">松开以导入文件或文件夹</div></div>
+<input id="files" type="file" multiple hidden accept=".ydd,.ytd,.yft"><input id="folders" type="file" webkitdirectory multiple hidden>
+<dialog id="guide"><div class="bar flex"><h2>使用帮助</h2><button id="close" title="关闭" data-i="x"></button></div>
+<article><b>转换人物模型</b><p>先解压 MOD，再拖入文件夹或一起选择 YDD、YTD、YFT。YDD 提供模型，YTD 提供贴图，缺少内置骨架时可用 YFT 补充。YMT 配置文件会自动忽略。</p>
+<b>材质与骨架</b><p>工具读取每个部件可用的最高细节层级。默认导出颜色和法线，并从高光强度估算粗糙度。关闭材质细节可仅保留颜色贴图。关闭蒙皮可导出静态模型。</p>
+<b>批量转换</b><p>每组文件放在独立子文件夹，导入父文件夹即可批量处理。同一目录优先按同名配对。导出后可在队列切换预览，或一次下载 ZIP。</p>
+<b>支持范围</b><p>仅支持 GTA V PC 传统版 RSC7 人物资源。暂不读取增强版、RPF、压缩包、动画或服装搭配规则。转换在本机完成，关闭页面前请保存结果。</p></article></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="doc">
+<path d="M9 8Q9 3 14 3H34L48 17V51Q48 56 43 56H14Q9 56 9 51Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.6"/>
+<path d="M34 3V13Q34 17 38 17H48" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity=".16"/>
+</g></defs></svg>
+<script>
+/*CODE*/
+</script></body></html>
